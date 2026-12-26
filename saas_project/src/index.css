@@ -2194,18 +2194,22 @@ html[data-theme='light'] .public-storefront.sf-theme-boutique {
 
 /* =========================================================================
    Vitrine — the storefront as a shop window, and the default design
-   (components/public/themes/VitrineTheme.jsx). The first screen is painted in
-   the merchant's colour, with --merchant-on as the ink that reads on it (set
-   by PublicMenu from the colour itself); the rest of the page stays neutral.
-   Wears .sf-kit too, for the shared pieces dressed by the --t-* palette.
+   (components/public/themes/VitrineTheme.jsx). The whole page stands in front
+   of a living cloth (ClothBackground) whose colour keeps changing: text on it
+   is --cloth-ink, which reads on every colour it takes; products and controls
+   sit on plates in the --t-* palette. --merchant-on is the ink for surfaces in
+   the merchant's own colour. Wears .sf-kit too, for the shared pieces.
    ========================================================================= */
 html .public-storefront.sf-theme-vitrine {
   --t-bg: #121110; --t-surface: #1c1a19; --t-chip: #262321;
   --t-ink: #f7f5f2; --t-muted: #a8a29c; --t-line: #302c29;
   --t-display: 'Beiruti', 'Cairo', sans-serif;
   --v-on: var(--merchant-on, #fff);
+  --v-ink: var(--cloth-ink, #fff);
   --v-gutter: clamp(1rem, 4vw, 3.5rem);
   overflow-x: clip;
+  background: var(--cloth-base, var(--merchant-primary)) !important;
+  transition: background-color 1s ease;
 }
 html[data-theme='light'] .public-storefront.sf-theme-vitrine {
   --t-bg: #ffffff; --t-surface: #ffffff; --t-chip: #f1efed;
@@ -2220,17 +2224,37 @@ html[data-theme='light'] .public-storefront.sf-theme-vitrine {
    something to it. */
 .public-storefront.sf-theme-vitrine:not(.sf-has-banners) .public-carousel { display: none; }
 
-/* Window: a back wall and, below the horizon, the floor the products stand on. */
-.v-window {
-  position: relative;
-  overflow: hidden;
-  color: var(--v-on);
-  background:
-    linear-gradient(to top, color-mix(in srgb, var(--merchant-primary) 84%, black) 0 27%, transparent 27%),
-    var(--merchant-primary);
-  padding-bottom: 1.75rem;
+/* The cloth: behind the page, and on what covers it. Taller than the visible
+   screen, so a phone's address bar sliding away doesn't resize it. */
+.public-storefront > canvas.cloth-background {
+  position: fixed;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100lvh;
+  pointer-events: none;
 }
-.v-window.is-bare { background: var(--merchant-primary); padding-bottom: 2rem; }
+.cloth-mirror { display: none; }
+html[data-cloth] .cloth-mirror { position: absolute; display: block; inset: 0; width: 100%; height: 100%; background: var(--cloth-base); }
+html[data-cloth] .modal-header { position: relative; overflow: hidden; border: 0; }
+html[data-cloth] .modal-header > :not(.cloth-mirror) { position: relative; }
+html[data-cloth] .modal-header:has(.cloth-mirror) #modal-title { font-family: 'Beiruti', 'Cairo', sans-serif; font-size: 1.7rem; font-weight: 800; color: var(--cloth-ink) !important; }
+/* The cloth goes on moving around an open drawer. Blurring it on every frame
+   would cost more than drawing it. */
+html[data-cloth] :is(.backdrop-blur-md, .backdrop-blur-sm)[class*='bg-slate-950/55'],
+html[data-cloth] [role='dialog'].backdrop-blur-sm { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgb(8 6 5 / .42); }
+html[data-cloth] .product-gallery-row { background: none; }
+html[data-cloth] .product-gallery-fade { display: none; }
+html[data-cloth] .product-gallery-row { justify-content: safe center; }
+html[data-cloth] .product-gallery-row > img { width: auto; max-width: calc(100% - 3rem); margin: 2.4rem 1.5rem 1.8rem; border-radius: 1.4rem; box-shadow: 0 34px 40px -24px rgb(0 0 0 / .6); animation: v-present .7s cubic-bezier(.16, 1.2, .3, 1) backwards .1s; }
+@keyframes v-present { from { transform: translateY(5rem) rotate(-5deg) scale(.8); } }
+html[data-cloth] .storefront-modal .modal-header:has(.cloth-mirror) [data-modal-close] { color: var(--cloth-ink); border-color: transparent; background: color-mix(in srgb, var(--cloth-ink) 18%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+html[data-cloth] .storefront-cart-count { animation: v-pop .5s cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes v-pop { from { transform: scale(2.1); } }
+
+.v-window { position: relative; color: var(--v-ink); padding-bottom: 1.75rem; }
+.v-window.is-bare { padding-bottom: 2rem; }
 .v-name-small { padding: .75rem var(--v-gutter) 0; font-size: 2.5rem; font-weight: 900; line-height: 1.1; }
 .v-topbar {
   position: relative;
@@ -2246,7 +2270,7 @@ html[data-theme='light'] .public-storefront.sf-theme-vitrine {
 .v-status.is-open .sf-open-dot { box-shadow: 0 0 0 3px rgb(255 255 255 / .9); animation: none; }
 .v-status.is-closed .sf-open-dot { box-shadow: 0 0 0 3px rgb(255 255 255 / .9); }
 html[data-theme] .public-storefront .v-tools > button,
-html[data-theme] .public-storefront .v-tools > div > button { color: var(--v-on) !important; }
+html[data-theme] .public-storefront .v-tools > div > button { color: var(--v-ink) !important; }
 
 .v-name-wrap { position: relative; padding: 1.1rem var(--v-gutter) 0; }
 .v-name { text-align: center; font-weight: 900; line-height: .98; }
@@ -2258,42 +2282,7 @@ html[data-theme] .public-storefront .v-tools > div > button { color: var(--v-on)
   animation: v-name-in .8s cubic-bezier(.16, 1, .3, 1) backwards;
 }
 .v-name > span:nth-child(2) { animation-delay: .08s; }
-@keyframes v-name-in { from { transform: translateY(28%); opacity: 0; } }
-
-/* Shutter: the slatted roller door over the window while the products load. */
-.v-stage-area { position: relative; }
-.v-shutter { position: absolute; z-index: 57; inset: .4rem 0 -1.75rem; overflow: hidden; pointer-events: none; }
-.v-shutter > span {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(to top, color-mix(in srgb, var(--merchant-primary) 45%, black) 0 .9rem, transparent .9rem),
-    repeating-linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--merchant-primary) 58%, black) 0 2px,
-      color-mix(in srgb, var(--merchant-primary) 94%, white) 2px 4px,
-      color-mix(in srgb, var(--merchant-primary) 90%, black) 4px,
-      color-mix(in srgb, var(--merchant-primary) 74%, black) 24px
-    );
-}
-/* The handle, low in the middle, where a hand would lift it. */
-.v-shutter > span::after {
-  content: '';
-  position: absolute;
-  bottom: 1.9rem;
-  left: calc(50% - 2.25rem);
-  width: 4.5rem;
-  height: .55rem;
-  border-radius: 9999px;
-  background: var(--v-on);
-}
-.v-shutter.is-opening > span { animation: v-shutter-up 1.15s cubic-bezier(.65, 0, .2, 1) forwards; }
-/* A tug down before it goes. */
-@keyframes v-shutter-up {
-  0% { transform: none; }
-  14% { transform: translateY(.6rem); }
-  100% { transform: translateY(-102%); }
-}
+@keyframes v-name-in { from { transform: translateY(45%) scale(.8) rotate(-3deg); opacity: 0; } }
 
 /* Stage */
 .v-stage {
@@ -2301,7 +2290,7 @@ html[data-theme] .public-storefront .v-tools > div > button { color: var(--v-on)
   position: relative;
   height: calc(var(--v-card) * 1.25);
   /* Clear of the name: covering its lowest dots changes which letters it says. */
-  margin-top: .4rem;
+  margin-top: .8rem;
   perspective: 1100px;
   touch-action: pan-y;
   cursor: grab;
@@ -2322,11 +2311,11 @@ html[data-theme] .public-storefront .v-tools > div > button { color: var(--v-on)
   color: var(--v-on);
   background: color-mix(in srgb, var(--merchant-primary) 70%, black);
   box-shadow: 0 34px 40px -26px rgb(0 0 0 / .6);
-  transition: transform .75s cubic-bezier(.2, .9, .25, 1), opacity .5s ease;
+  transition: transform .85s cubic-bezier(.2, 1.12, .3, 1), opacity .5s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .v-stage.is-dragging .v-stage-card { transition: none; }
-.v-stage-card:focus-visible { outline: 3px solid var(--v-on); outline-offset: 4px; }
+.v-stage-card:focus-visible { outline: 3px solid var(--v-ink); outline-offset: 4px; }
 .v-stage-card img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 /* Light runs across the glass of whichever product steps to the front. */
 .v-stage-card.is-active::after {
@@ -2343,12 +2332,13 @@ html[data-theme] .public-storefront .v-tools > div > button { color: var(--v-on)
   .v-stage-card img { transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
   .v-stage:hover .v-stage-card.is-active img { transform: scale(1.09) translate(calc(var(--px) * -5%), calc(var(--py) * -5%)); }
 }
-/* A shop with a single product shows it larger, and it isn't quite still. */
+/* The front product isn't quite still. A shop with only one shows it larger. */
 .v-stage[data-solo] { --v-card: min(72vw, 26rem, 38svh); cursor: pointer; }
-.v-stage[data-solo] .v-stage-card { animation: v-float 5s ease-in-out infinite; }
-@keyframes v-float { 50% { translate: 0 -.5rem; } }
+.v-stage-card.is-active { animation: v-float 5s ease-in-out .9s infinite; }
+/* Downwards only: above it stands the store's name. */
+@keyframes v-float { 50% { translate: 0 .55rem; rotate: .8deg; } }
 .v-stage-shade { position: absolute; inset: 0; background: #000; transition: opacity .5s ease; pointer-events: none; }
-.v-stage.is-waiting .v-stage-card { background: color-mix(in srgb, var(--v-on) 16%, var(--merchant-primary)); box-shadow: none; }
+.v-stage.is-waiting .v-stage-card { background: color-mix(in srgb, var(--v-ink) 16%, transparent); box-shadow: none; }
 .v-letter {
   position: absolute;
   inset: 0;
@@ -2385,13 +2375,25 @@ html[data-theme] .public-storefront .v-tools > div > button { color: var(--v-on)
   border-radius: 9999px;
   font-size: 1.05rem;
   font-weight: 800;
-  color: var(--merchant-primary);
-  background: var(--v-on);
+  position: relative;
+  color: var(--cloth-under, var(--merchant-primary));
+  background: var(--v-ink);
   transition: transform .2s ease;
 }
+/* A ring leaves the buy button now and then, like a drop in water. */
+.v-buy::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--v-ink);
+  animation: v-drop 3.2s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes v-drop { 0%, 35% { transform: none; opacity: 0; } 36% { opacity: .8; } 100% { transform: scale(1.22, 1.7); opacity: 0; } }
 .v-buy:hover { transform: scale(1.04); }
 .v-buy:active { transform: scale(.95); }
-.v-buy:focus-visible { outline: 3px solid var(--v-on); outline-offset: 3px; }
+.v-buy:focus-visible { outline: 3px solid var(--v-ink); outline-offset: 3px; }
 
 /* About the store */
 .v-about {
@@ -2401,16 +2403,27 @@ html[data-theme] .public-storefront .v-tools > div > button { color: var(--v-on)
   margin-inline: auto;
   padding: 1.4rem var(--v-gutter) .9rem;
 }
-.v-about-text { text-align: start; font-size: 1.125rem; font-weight: 600; line-height: 1.65; color: var(--t-ink); max-width: 38rem; }
+.v-about-text { text-align: start; font-size: 1.125rem; font-weight: 600; line-height: 1.65; color: var(--v-ink); max-width: 38rem; }
 .v-about-links { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.4rem; }
-.v-link { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.25rem; font-size: .9rem; color: var(--t-muted); }
-.v-link b { color: var(--t-ink); }
-a.v-link:hover { color: var(--t-ink); text-decoration: underline; text-underline-offset: .3em; }
+.v-link { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.25rem; font-size: .9rem; font-weight: 600; color: var(--v-ink); }
+a.v-link:hover { text-decoration: underline; text-underline-offset: .3em; }
 
 /* Category navigation */
-.v-nav { background: var(--t-bg); border-bottom: 1px solid var(--t-line); }
-.v-nav-row { display: flex; gap: .35rem; overflow-x: auto; max-width: 92rem; margin-inline: auto; padding: .6rem var(--v-gutter); }
+.public-storefront > .v-nav { top: .5rem; margin-inline: .5rem; }
+.v-nav-row {
+  display: flex;
+  gap: .2rem;
+  overflow-x: auto;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: .35rem;
+  border-radius: 9999px;
+  background: var(--t-surface);
+  box-shadow: 0 16px 34px -18px rgb(0 0 0 / .6);
+}
 .v-nav-item {
+  position: relative;
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -2422,20 +2435,41 @@ a.v-link:hover { color: var(--t-ink); text-decoration: underline; text-underline
   font-size: 1.2rem;
   font-weight: 700;
   color: var(--t-muted);
-  transition: background-color .25s ease, color .25s ease;
+  transition: color .25s ease;
 }
+.v-nav-pill { position: absolute; inset: 0; border-radius: 9999px; background: var(--merchant-primary); }
 .v-nav-item:not(:has(img)) { padding-inline: 1.1rem; }
-.v-nav-item img { width: 2.1rem; height: 2.1rem; border-radius: 9999px; object-fit: cover; }
+.v-nav-item img { position: relative; width: 2.1rem; height: 2.1rem; border-radius: 9999px; object-fit: cover; }
 .v-nav-item:hover { color: var(--t-ink); }
-.v-nav-item.is-active { color: var(--v-on); background: var(--merchant-primary); }
+.v-nav-item.is-active { color: var(--v-on); }
 
 /* Sections */
 .v-menu { display: grid; gap: clamp(3.5rem, 9vw, 7rem); }
 .v-menu > * { min-width: 0; }
-.v-section { scroll-margin-top: 6rem; }
-.v-title { margin-bottom: clamp(1rem, 2.5vw, 2rem); font-size: clamp(2.9rem, 9vw, 6rem); font-weight: 900; line-height: 1; color: var(--t-ink); }
+.v-section { position: relative; scroll-margin-top: 6.5rem; }
+/* Its name again, enormous, on its way past behind the products. */
+.v-drift {
+  position: absolute;
+  z-index: -1;
+  top: -.42em;
+  inset-inline: -50vw;
+  overflow: hidden;
+  font-size: clamp(11rem, 44vw, 22rem);
+  font-weight: 900;
+  line-height: 1.25;
+  white-space: pre;
+  color: var(--v-ink);
+  opacity: .13;
+  pointer-events: none;
+}
+/* Six copies, moved by one: the loop has no seam. */
+.v-drift > span { display: inline-block; animation: v-drift 26s linear infinite; }
+.v-section:nth-child(even) .v-drift > span { animation-direction: reverse; }
+@keyframes v-drift { to { transform: translateX(calc(100% / 6 * var(--v-way, -1))); } }
+[dir='rtl'] .v-drift { --v-way: 1; }
+.v-title { margin-bottom: clamp(1rem, 2.5vw, 2rem); font-size: clamp(2.9rem, 9vw, 6rem); font-weight: 900; line-height: 1; color: var(--v-ink); }
 
-.v-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem .8rem; }
+.v-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
 .v-grid.has-lead > .is-lead { grid-column: 1 / -1; }
 @media (max-width: 767px) {
   /* An odd one out leads at full width rather than leaving a hole beside it. */
@@ -2443,7 +2477,7 @@ a.v-link:hover { color: var(--t-ink); text-decoration: underline; text-underline
   .v-grid[data-few='1'] .v-photo, .v-grid[data-few='3'] > .v-card:first-child .v-photo { aspect-ratio: 1 / 1; }
 }
 @media (min-width: 768px) {
-  .v-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.5rem 1.25rem; }
+  .v-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
   .v-grid[data-few='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .v-grid[data-few='1'], .v-grid[data-few='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .v-grid[data-few='1'] .v-photo, .v-grid[data-few='2'] .v-photo { aspect-ratio: 5 / 4; }
@@ -2465,26 +2499,15 @@ a.v-link:hover { color: var(--t-ink); text-decoration: underline; text-underline
 /* Three or four widen to fill a desktop row; more keep their size and scroll. */
 @media (min-width: 1024px) { .v-rail > .v-card { flex: 1 0 19rem; max-width: 28rem; } }
 
-/* The one loud block after the window: full width, in reversed ink. */
-.v-sale {
-  position: relative;
-  padding-block: clamp(2rem, 5vw, 4rem);
-  color: var(--v-on);
-  isolation: isolate;
-}
-.v-sale::before { content: ''; position: absolute; z-index: -1; inset: 0 -50vw; background: var(--merchant-primary); }
-.v-sale .v-title, .v-sale .v-card-name, .v-sale .v-brand, .v-sale .v-price, .v-sale .v-price .price-text { color: var(--v-on); }
-.v-sale .v-discount { color: var(--merchant-primary); background: var(--v-on); }
-
-/* Product card */
-.v-card { position: relative; }
-.v-card-open { position: absolute; inset: 0; z-index: 1; border-radius: 1.25rem; }
-.v-card-open:focus-visible { outline: 3px solid var(--t-ink); outline-offset: 4px; }
+/* Product card: a plate on the cloth */
+.v-card { position: relative; padding: .45rem; border-radius: 1.6rem; background: var(--t-surface); box-shadow: 0 26px 34px -26px rgb(0 0 0 / .65); }
+.v-card-open { position: absolute; inset: 0; z-index: 1; border-radius: 1.6rem; }
+.v-card-open:focus-visible { outline: 3px solid var(--v-ink); outline-offset: 4px; }
 .v-photo {
   position: relative;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  border-radius: 1.25rem;
+  border-radius: 1.2rem;
   color: var(--t-muted);
   background: var(--t-chip);
 }
@@ -2527,7 +2550,7 @@ a.v-link:hover { color: var(--t-ink); text-decoration: underline; text-underline
 .v-add:active { transform: scale(.9); }
 .v-add:focus-visible { outline: 3px solid var(--t-ink); outline-offset: 2px; }
 .v-add.is-added { color: var(--v-on); background: var(--merchant-primary); }
-.v-card-text { padding-top: .75rem; }
+.v-card-text { padding: .65rem .5rem .55rem; }
 .v-card-name { font-size: .95rem; font-weight: 600; line-height: 1.5; color: var(--t-ink); }
 .v-brand { color: var(--t-muted); }
 .v-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; margin-top: .1rem; font-size: 1.45rem; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; }
@@ -2536,25 +2559,24 @@ a.v-link:hover { color: var(--t-ink); text-decoration: underline; text-underline
 .is-lead .v-card-name { font-size: 1.15rem; }
 .is-lead .v-price { font-size: 2rem; }
 
-/* Photos settle into place as they are scrolled to. Movement only, never
-   opacity, so nothing depends on it to be visible. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .v-grid > .v-card {
-      animation: v-settle linear backwards;
-      animation-timeline: view();
-      animation-range: entry 0% entry 70%;
-    }
-    @keyframes v-settle { from { transform: translateY(4rem) scale(.93); } }
-    /* Headings gain weight as they arrive (Beiruti is a variable font). */
-    .v-title {
-      animation: v-thicken linear backwards;
-      animation-timeline: view();
-      animation-range: entry 0% cover 35%;
-    }
-    @keyframes v-thicken { from { font-weight: 700; transform: translateY(1.5rem); } }
-  }
+/* Cards swing up into place as they are reached (data-seen, set by the theme).
+   Movement only, never opacity, so nothing depends on it to be visible. */
+@media (prefers-reduced-motion: no-preference) {
+  .v-card, .v-title { transition: transform .9s cubic-bezier(.18, 1.25, .35, 1); }
+  .v-card:not([data-seen]) { transform: perspective(900px) translateY(7rem) rotateX(-28deg) rotateZ(4deg) scale(.86); }
+  .v-card:nth-child(even):not([data-seen]) { transform: perspective(900px) translateY(9rem) rotateX(-28deg) rotateZ(-4deg) scale(.86); }
+  .v-card:nth-child(even) { transition-delay: .07s; }
+  .v-title:not([data-seen]) { transform: translateY(3rem) rotate(-3deg) scale(.8); }
+  .v-card:active { transform: scale(.965); transition-duration: .15s; transition-delay: 0s; }
 }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .v-card[data-seen]:hover { transform: translateY(-.5rem) rotate(-.7deg); transition-duration: .45s; transition-delay: 0s; }
+}
+
+/* What else stands on the cloth */
+.sf-theme-vitrine > main { padding-bottom: 8rem; }
+.sf-theme-vitrine > main > footer { width: fit-content; margin-inline: auto; padding: .4rem 1.4rem; border: 0; border-radius: 9999px; background: var(--t-surface); }
+.public-storefront.sf-theme-vitrine .public-search-panel { background: none !important; border: 0; box-shadow: none !important; }
 
 /* Floating nav, in the page's reversed ink */
 .public-storefront.sf-theme-vitrine .storefront-nav nav { background: #141210 !important; border-color: rgb(255 255 255 / .14) !important; }
@@ -2563,6 +2585,7 @@ a.v-link:hover { color: var(--t-ink); text-decoration: underline; text-underline
 .public-storefront.sf-theme-vitrine .storefront-nav nav > .accent-surface { color: var(--v-on) !important; border: 0; background: var(--merchant-primary); box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .v-name > span, .v-stage[data-solo] .v-stage-card, .v-stage-card.is-active::after { animation: none; }
+  .v-name > span, .v-stage-card.is-active, .v-stage-card.is-active::after, .v-buy::before, .v-drift > span,
+  html[data-cloth] .product-gallery-row > img, html[data-cloth] .storefront-cart-count { animation: none; }
   .v-stage-card, .v-photo > img { transition: none; }
 }

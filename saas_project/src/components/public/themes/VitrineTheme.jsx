@@ -12,16 +12,19 @@ import { itemState } from '../../../utils/itemState'
 import { focusPosition } from '../../../utils/coverFocus'
 import { contactLinks } from '../../../utils/storefrontContact'
 import { flyToCart } from '../../../utils/flyToCart'
+import { ripple } from '../../../utils/clothEngine'
 import { nameLines, saleItems, sectionLayout, stageItems } from '../../../utils/vitrine'
 
 /**
  * "Vitrine" — the storefront as a shop window, and the default design.
  *
- * The first screen is the store's own colour with its name set as large as the
- * screen allows. A shop shutter covers the window while the products load, then
- * rolls up on them: a stage the customer swipes through and can buy from. Below, the page goes
- * quiet: large photos, plain surfaces, and a layout that changes from one
- * category to the next. Styling lives in index.css under .sf-theme-vitrine.
+ * Everything stands in front of one sheet of living satin (ClothBackground)
+ * that runs behind the whole page, moves with every touch, and takes the colour
+ * of whichever product is being looked at. On it: the store's name as large as
+ * the screen allows, a stage of products the customer swipes through and can
+ * buy from, then each category, its name drifting past behind its products.
+ * Text on the cloth is --cloth-ink; products sit on plain plates. Styling lives
+ * in index.css under .sf-theme-vitrine.
  */
 
 const EASE = [0.22, 1, 0.36, 1]
@@ -118,11 +121,15 @@ function Stage({ items, start, open, onOpen, onQuickAdd }) {
   const current = items[Math.min(active, last)]
   const { originalPrice, hasDiscount } = itemState(current)
 
-  // The products start as one pile, dealt out across the stage as the shutter
-  // clears them.
+  // The products wait below as one pile, then are thrown out across the stage
+  // on a wave.
   useEffect(() => {
     if (!open) return undefined
-    const timer = window.setTimeout(() => setDealt(true), reduceMotion ? 0 : 380)
+    const timer = window.setTimeout(() => {
+      setDealt(true)
+      const box = stageRef.current?.getBoundingClientRect()
+      if (box) ripple(box.left + box.width / 2, box.top + box.height / 2, 0.75)
+    }, reduceMotion ? 0 : 120)
     return () => window.clearTimeout(timer)
   }, [open, reduceMotion])
 
@@ -191,7 +198,7 @@ function Stage({ items, start, open, onOpen, onQuickAdd }) {
   }
 
   return (
-    <div className="v-stage-wrap">
+    <div className="v-stage-wrap" data-cloth-src={itemState(current).cover || undefined}>
       <div
         ref={stageRef}
         role="group"
@@ -235,8 +242,8 @@ function Stage({ items, start, open, onOpen, onQuickAdd }) {
               style={{
                 transform: dealt
                   ? cardTransform(offset, sign)
-                  : `translateY(24%) rotate(${(index - start) * 5}deg) scale(.86)`,
-                opacity: dealt ? Math.max(0, Math.min(1, 3 - distance)) : index === start ? 1 : 0,
+                  : `translateY(70%) rotate(${(index - start) * 9}deg) scale(.5)`,
+                opacity: dealt ? Math.max(0, Math.min(1, 3 - distance)) : 0,
                 zIndex: 50 - Math.round(distance * 10),
               }}
             >
@@ -308,29 +315,44 @@ function whenPainted(src, limit = 1600) {
   ])
 }
 
-/**
- * 'closed' while the products load, 'opening' as the shutter rolls up, 'open'
- * after. Opens once per visit: coming back from search doesn't replay it.
- */
-function useShutter(leadItem, reduceMotion) {
-  const [state, setState] = useState(reduceMotion ? 'open' : 'closed')
-  const ready = Boolean(leadItem)
+/** True once the lead product can be shown, photo and all. Stays true. */
+function useReady(leadItem) {
+  const [ready, setReady] = useState(false)
+  const found = Boolean(leadItem)
   const cover = leadItem ? itemState(leadItem).cover : null
   useEffect(() => {
-    if (state !== 'closed' || !ready) return undefined
+    if (ready || !found) return undefined
     let gone = false
-    whenPainted(cover).then(() => !gone && setState('opening'))
+    whenPainted(cover).then(() => !gone && setReady(true))
     return () => {
       gone = true
     }
-  }, [state, ready, cover])
-  useEffect(() => {
-    if (state !== 'opening') return undefined
-    const timer = window.setTimeout(() => setState('open'), 1300)
-    return () => window.clearTimeout(timer)
-  }, [state])
-  return state
+  }, [ready, found, cover])
+  return ready
 }
+
+/** Marks each card and heading as it is scrolled to, for its entrance (index.css). */
+function useEntrances(watch) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue
+          target.dataset.seen = ''
+          observer.unobserve(target)
+        }
+      },
+      { rootMargin: '0px 0px -6% 0px' },
+    )
+    ref.current?.querySelectorAll('.v-card:not([data-seen]), .v-title:not([data-seen])').forEach((element) => observer.observe(element))
+    return () => observer.disconnect()
+  }, [watch])
+  return ref
+}
+
+/** The photo a section dyes the cloth with (see ClothBackground). */
+const clothSrc = (items) => items.map((item) => itemState(item).cover).find(Boolean) || undefined
 
 export function VitrineHeader({
   profile,
@@ -352,7 +374,7 @@ export function VitrineHeader({
   // Scrolling away, the name lags so the products pass in front of it.
   const drift = useTransform(scrollY, [0, 700], [0, reduceMotion ? 0 : 150])
   const { items, start } = useMemo(() => stageItems(categories), [categories])
-  const shutter = useShutter(items[start], reduceMotion)
+  const ready = useReady(items[start])
   const links = contactLinks(profile)
   const hasSocial = Object.values(profile.socialLinks || {}).some(Boolean)
   const rated = reviewsEnabled && reviewCount > 0
@@ -383,17 +405,12 @@ export function VitrineHeader({
                 key={items.map((item) => item.id).join()}
                 items={items}
                 start={start}
-                open={shutter !== 'closed'}
+                open={ready}
                 onOpen={onOpen}
                 onQuickAdd={onQuickAdd}
               />
             ) : (
               <StagePlaceholder />
-            )}
-            {shutter !== 'open' && (
-              <div aria-hidden="true" className={`v-shutter ${shutter === 'opening' ? 'is-opening' : ''}`}>
-                <span />
-              </div>
             )}
           </div>
         )}
@@ -441,10 +458,13 @@ export function VitrineHeader({
 /* ── Category navigation ──────────────────────────────────────────────── */
 
 export function VitrineCategoryNav({ categories, activeId, onSelect }) {
+  const reduceMotion = useReducedMotion()
   const barRef = useActiveTabInView(activeId)
   return (
-    <nav className="sf-category-nav v-nav">
-      <div ref={barRef} className="scrollbar-hide v-nav-row">
+    // layoutRoot / layoutScroll: the pill is measured within the bar, which is
+    // pinned to the screen and scrolls sideways by itself.
+    <motion.nav layoutRoot className="sf-category-nav v-nav">
+      <motion.div layoutScroll ref={barRef} className="scrollbar-hide v-nav-row">
         {categories.map((category) => {
           const active = category.id === activeId
           return (
@@ -456,15 +476,23 @@ export function VitrineCategoryNav({ categories, activeId, onSelect }) {
               aria-current={active ? 'true' : undefined}
               className={`v-nav-item v-display ${active ? 'is-active' : ''}`}
             >
+              {active && (
+                <motion.span
+                  layoutId="v-nav-pill"
+                  aria-hidden="true"
+                  className="v-nav-pill"
+                  transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
+                />
+              )}
               {category.image && (
                 <img src={category.image} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(category.imageFocus) }} />
               )}
-              {category.name}
+              <span className="relative">{category.name}</span>
             </button>
           )
         })}
-      </div>
-    </nav>
+      </motion.div>
+    </motion.nav>
   )
 }
 
@@ -555,13 +583,24 @@ function Products({ items, layout, onOpen, onQuickAdd }) {
   )
 }
 
+/** A section's name, running past behind its products. */
+function Drift({ text }) {
+  return (
+    <span aria-hidden="true" className="v-drift v-display">
+      <span>{`${text}  `.repeat(6)}</span>
+    </span>
+  )
+}
+
 export function VitrineMenu({ categories, onOpen, onQuickAdd, searching }) {
   const { t } = useVerticalT()
   const sale = useMemo(() => (searching ? [] : saleItems(categories)), [categories, searching])
+  const ref = useEntrances(categories)
   return (
-    <div className="v-menu">
+    <div ref={ref} className="v-menu">
       {sale.length >= 2 && (
-        <section className="v-sale">
+        <section className="v-section" data-cloth-src={clothSrc(sale)}>
+          <Drift text={t('public.vitrine.sale')} />
           <h3 className="v-title v-display">{t('public.vitrine.sale')}</h3>
           <Products items={sale.slice(0, 10)} layout="rail" onOpen={onOpen} onQuickAdd={onQuickAdd} />
         </section>
@@ -569,7 +608,13 @@ export function VitrineMenu({ categories, onOpen, onQuickAdd, searching }) {
       {categories.map((category, index) =>
         // The menu loads in pages, so a category can be here before its items.
         category.items.length ? (
-          <section key={category.id} id={`category-${category.id}`} className="v-section">
+          <section
+            key={category.id}
+            id={`category-${category.id}`}
+            className="v-section"
+            data-cloth-src={searching ? undefined : clothSrc(category.items)}
+          >
+            {!searching && <Drift text={category.name} />}
             <h3 className="v-title v-display">{category.name}</h3>
             <Products
               items={category.items}

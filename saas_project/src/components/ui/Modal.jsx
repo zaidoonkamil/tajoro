@@ -59,6 +59,8 @@ export default function Modal({
   // className here because it targets descendant plain-CSS rules, not a
   // same-element Tailwind utility, so the cascade-layer issue above doesn't apply.
   panelClassName = '',
+  // Decoration drawn behind the title bar, filling it.
+  headerArt = null,
 }) {
   // `visible` keeps the panel mounted through its exit animation: when `open`
   // flips to false we play the closing animation, then unmount `EXIT_MS` later.
@@ -117,6 +119,7 @@ export default function Modal({
         // px-4 below sm: on a 320–360px phone the panel is ~300px wide, and
         // 24px gutters on each side left too little for titles and buttons.
         <div className="modal-header flex items-center gap-3 px-4 py-4 sm:gap-3.5 sm:px-6">
+          {headerArt}
           {icon && (
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-500">
               <Icon name={icon} className="h-5 w-5" />

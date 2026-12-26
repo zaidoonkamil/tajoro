@@ -44,7 +44,8 @@ export default function StorefrontNav({ itemCount = 0, onMenuClick, onCartClick 
           <span className="relative">
             <Icon name="cart" className="h-5 w-5" />
             {itemCount > 0 && (
-              <span className="accent-surface absolute -end-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none text-white">
+              // Keyed by the count, so a design can animate each change.
+              <span key={itemCount} className="storefront-cart-count accent-surface absolute -end-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none text-white">
                 {itemCount}
               </span>
             )}

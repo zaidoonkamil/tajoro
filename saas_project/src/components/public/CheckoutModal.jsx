@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useVerticalT } from '../../hooks/useVerticalT'
 import Modal from '../ui/Modal'
+import ClothMirror from './ClothMirror'
 import Icon from '../ui/Icon'
 import Select from '../ui/Select'
 import { formatCurrency } from '../../utils/format'
@@ -118,6 +119,7 @@ export default function CheckoutModal({
       open={open}
       onClose={onClose}
       title={confirmed ? t('public.checkout.orderSent') : t('public.checkout.title')}
+      headerArt={<ClothMirror />}
       panelStyle={themedPanelStyle(theme)}
       panelClassName="storefront-modal notranslate"
       footer={

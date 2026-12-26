@@ -16,6 +16,8 @@ import CartPanel from '../../components/public/CartPanel'
 import CartSummary from '../../components/public/CartSummary'
 import StorefrontNav from '../../components/public/StorefrontNav'
 import PoweredBy from '../../components/public/PoweredBy'
+import ClothBackground from '../../components/public/ClothBackground'
+import ClothMirror from '../../components/public/ClothMirror'
 import SplashScreen from '../../components/public/SplashScreen'
 import { RoyalCategoryNav, RoyalHeader, RoyalMenu } from '../../components/public/themes/RoyalTheme'
 import { VitrineCategoryNav, VitrineHeader, VitrineMenu } from '../../components/public/themes/VitrineTheme'
@@ -41,6 +43,8 @@ import { publicService } from '../../services/publicService'
 import { buildWhatsAppUrl, formatOrderMessage, normalizeWhatsAppNumber } from '../../utils/order'
 import { translateApiError } from '../../utils/apiError'
 import { readableInk } from '../../utils/vitrine'
+import { celebrate } from '../../utils/clothEngine'
+import { itemState } from '../../utils/itemState'
 
 /**
  * The storefront designs besides classic, which is written out inline below.
@@ -420,6 +424,7 @@ export default function PublicMenu() {
         tableNumber: result.tableNumber ?? tableNumber ?? null,
       })
       cart.clear()
+      celebrate()
     } catch (err) {
       setOrderError(translateApiError(err, t, 'public.checkout.orderFailed'))
     } finally {
@@ -553,6 +558,13 @@ export default function PublicMenu() {
       className={`public-storefront sf-theme-${themeKey} ${kitLayout || themeKey === 'vitrine' ? 'sf-kit' : ''} ${banners.length ? 'sf-has-banners' : ''} notranslate min-h-screen bg-slate-50`}
       style={accentVars}
     >
+      {themeKey === 'vitrine' && (
+        <ClothBackground
+          accent={profile.accentColor || STOREFRONT_ACCENT}
+          focusSrc={selectedItem ? itemState(selectedItem).cover : null}
+          watch={displayCategories}
+        />
+      )}
       {/* Header — three tiers instead of a loose column: identity (logo +
           name + open/closed status + rating) on top with utility icons
           alongside it, then contact info as small pill "chips" (a
@@ -915,6 +927,7 @@ export default function PublicMenu() {
         open={cartOpen}
         onClose={() => setCartOpen(false)}
         title={t('public.cart.yourOrder')}
+        headerArt={<ClothMirror />}
         panelStyle={themedPanelStyle(theme)}
         panelClassName="storefront-modal notranslate"
         footer={

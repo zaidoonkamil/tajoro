@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from '../ui/Icon'
 import Price from './Price'
+import ClothMirror from './ClothMirror'
 import { useVerticalT } from '../../hooks/useVerticalT'
 import { publicService } from '../../services/publicService'
 
@@ -214,10 +215,12 @@ export default function ProductDetailSheet({ item, available, merchantId, onClos
         {gallery.length > 0 ? (
           // Full-bleed hero carousel: the image runs edge-to-edge to the sheet's
           // top and sides, rounding with the sheet's own top corners.
+          <div className="product-gallery relative -mx-5 overflow-hidden rounded-t-3xl">
+          <ClothMirror />
           <div
             ref={galleryRef}
             onScroll={onGalleryScroll}
-            className="relative -mx-5 flex snap-x snap-mandatory items-start overflow-x-auto rounded-t-3xl bg-[color-mix(in_srgb,var(--storefront-background)_16%,white)] [scrollbar-width:none] dark:bg-[var(--storefront-background)] sm:rounded-t-3xl [&::-webkit-scrollbar]:hidden"
+            className="product-gallery-row relative flex snap-x snap-mandatory items-start overflow-x-auto rounded-t-3xl bg-[color-mix(in_srgb,var(--storefront-background)_16%,white)] [scrollbar-width:none] dark:bg-[var(--storefront-background)] sm:rounded-t-3xl [&::-webkit-scrollbar]:hidden"
           >
             {gallery.map((src, index) => (
               <img loading="lazy" decoding="async"
@@ -230,7 +233,8 @@ export default function ProductDetailSheet({ item, available, merchantId, onClos
               />
             ))}
             {/* Soft fade so the image melts into the sheet's content below. */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[color-mix(in_srgb,var(--storefront-background)_16%,white)] to-transparent dark:from-[var(--storefront-background)]" />
+            <div className="product-gallery-fade pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[color-mix(in_srgb,var(--storefront-background)_16%,white)] to-transparent dark:from-[var(--storefront-background)]" />
+          </div>
           </div>
         ) : (
           <div className="-mx-5 flex aspect-[4/3] items-center justify-center rounded-t-3xl bg-slate-100 dark:bg-slate-800">

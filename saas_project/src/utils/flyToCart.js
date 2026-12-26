@@ -1,3 +1,5 @@
+import { ripple } from './clothEngine.js'
+
 /**
  * Send a copy of a product's photo from its card into the cart button, so the
  * customer sees where the thing they tapped went. Decoration only: does nothing
@@ -41,6 +43,7 @@ export function flyToCart(photo) {
   )
   const land = () => {
     ghost.remove()
+    ripple(to.left + to.width / 2, to.top + to.height / 2, 0.6)
     target.animate(
       [{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }],
       { duration: 280, easing: 'cubic-bezier(.22, 1, .36, 1)' },
