@@ -15,21 +15,25 @@ import CheckoutModal from '../../components/public/CheckoutModal'
 import CartPanel from '../../components/public/CartPanel'
 import CartSummary from '../../components/public/CartSummary'
 import StorefrontNav from '../../components/public/StorefrontNav'
+import StoreInfoCards from '../../components/public/StoreInfoCards'
+import ShopMotion from '../../components/public/ShopMotion'
 import PoweredBy from '../../components/public/PoweredBy'
-import ClothBackground from '../../components/public/ClothBackground'
-import ClothMirror from '../../components/public/ClothMirror'
 import SplashScreen from '../../components/public/SplashScreen'
 import { RoyalCategoryNav, RoyalHeader, RoyalMenu } from '../../components/public/themes/RoyalTheme'
 import { VitrineCategoryNav, VitrineHeader, VitrineMenu } from '../../components/public/themes/VitrineTheme'
+import { BeautyCategoryNav, BeautyHeader, BeautyMenu } from '../../components/public/themes/BeautyTheme'
 import { ModernCategoryNav, ModernHeader, ModernMenu } from '../../components/public/themes/ModernTheme'
 import { KitCategoryNav, KitHeader, KitMenu } from '../../components/public/themes/ThemeKit'
 import {
   KIT_LAYOUTS,
+  OWN_ENTRANCE_THEMES,
   SCROLL_SPY_OFFSETS,
   THEME_FONT_URLS,
   normalizeStorefrontTheme,
 } from '../../config/storefrontThemes'
 import SocialLinks from '../../components/public/SocialLinks'
+import { flyToCart } from '../../utils/flyToCart'
+import { pressedPhoto } from '../../utils/photoFlight'
 import { VerticalContext } from '../../context/VerticalContext'
 import { modeForBusinessType } from '../../config/businessCategories'
 import ReviewForm from '../../components/public/ReviewForm'
@@ -43,8 +47,6 @@ import { publicService } from '../../services/publicService'
 import { buildWhatsAppUrl, formatOrderMessage, normalizeWhatsAppNumber } from '../../utils/order'
 import { translateApiError } from '../../utils/apiError'
 import { readableInk } from '../../utils/vitrine'
-import { celebrate } from '../../utils/clothEngine'
-import { itemState } from '../../utils/itemState'
 
 /**
  * The storefront designs besides classic, which is written out inline below.
@@ -56,6 +58,7 @@ import { itemState } from '../../utils/itemState'
 const KIT = { Header: KitHeader, CategoryNav: KitCategoryNav, Menu: KitMenu }
 const THEMES = {
   vitrine: { Header: VitrineHeader, CategoryNav: VitrineCategoryNav, Menu: VitrineMenu },
+  beauty: { Header: BeautyHeader, CategoryNav: BeautyCategoryNav, Menu: BeautyMenu },
   royal: { Header: RoyalHeader, CategoryNav: RoyalCategoryNav, Menu: RoyalMenu },
   modern: { Header: ModernHeader, CategoryNav: ModernCategoryNav, Menu: ModernMenu },
   ...Object.fromEntries(Object.keys(KIT_LAYOUTS).map((key) => [key, KIT])),
@@ -199,6 +202,12 @@ export default function PublicMenu() {
       .filter((category) => category.items.length > 0)
   }, [categories, searching, q])
 
+  // The last few things put in the cart, standing out of its button.
+  const cartPhotos = useMemo(
+    () => [...new Set(cart.items.map((item) => item.image).filter(Boolean))].slice(-3),
+    [cart.items],
+  )
+
   // Offer a few menu items the customer has not selected yet.
   const recommendations = useMemo(() => {
     const selected = new Set(cart.items.map((item) => item.productId))
@@ -220,7 +229,6 @@ export default function PublicMenu() {
   }
 
   const isOpen = Boolean(profile?.isOpen)
-  const nextOpenHour = profile?.workingHours?.find((hour) => !hour.closed)
   const canSend = cart.items.length > 0 && Boolean(profile?.phone) && isOpen
 
   // Paint the storefront in the merchant's chosen brand colours. Set on <html>
@@ -236,6 +244,7 @@ export default function PublicMenu() {
   useEffect(() => {
     const root = document.documentElement
     root.style.setProperty('--merchant-primary', profile?.accentColor || STOREFRONT_ACCENT)
+    root.style.setProperty('--merchant-on', readableInk(profile?.accentColor || STOREFRONT_ACCENT))
     root.style.setProperty(
       '--merchant-shadow',
       profile?.accentShadow || profile?.accentColor || STOREFRONT_SHADOW,
@@ -262,6 +271,7 @@ export default function PublicMenu() {
     }
     return () => {
       root.style.removeProperty('--merchant-primary')
+      root.style.removeProperty('--merchant-on')
       root.style.removeProperty('--merchant-shadow')
       root.style.removeProperty('--storefront-background')
       root.style.removeProperty('--storefront-background-shadow')
@@ -352,6 +362,7 @@ export default function PublicMenu() {
       setSelectedItem(product)
     } else {
       cart.addItem(product)
+      flyToCart(pressedPhoto())
     }
   }
 
@@ -424,7 +435,6 @@ export default function PublicMenu() {
         tableNumber: result.tableNumber ?? tableNumber ?? null,
       })
       cart.clear()
-      celebrate()
     } catch (err) {
       setOrderError(translateApiError(err, t, 'public.checkout.orderFailed'))
     } finally {
@@ -555,16 +565,16 @@ export default function PublicMenu() {
     <div
       translate="no"
       data-storefront-theme={themeKey}
-      className={`public-storefront sf-theme-${themeKey} ${kitLayout || themeKey === 'vitrine' ? 'sf-kit' : ''} ${banners.length ? 'sf-has-banners' : ''} notranslate min-h-screen bg-slate-50`}
+      className={`public-storefront sf-theme-${themeKey} ${kitLayout || OWN_ENTRANCE_THEMES.includes(themeKey) ? 'sf-kit' : ''} ${banners.length ? 'sf-has-banners' : ''} notranslate min-h-screen bg-slate-50`}
       style={accentVars}
     >
-      {themeKey === 'vitrine' && (
-        <ClothBackground
-          accent={profile.accentColor || STOREFRONT_ACCENT}
-          focusSrc={selectedItem ? itemState(selectedItem).cover : null}
-          watch={displayCategories}
-        />
-      )}
+      {/* Some designs open in their own way, and a welcome screen is already
+          an entrance. */}
+      <ShopMotion
+        name={businessName}
+        ready={!menuLoading}
+        shutter={!OWN_ENTRANCE_THEMES.includes(themeKey) && !(profile.splashEnabled === true && !splashDone)}
+      />
       {/* Header — three tiers instead of a loose column: identity (logo +
           name + open/closed status + rating) on top with utility icons
           alongside it, then contact info as small pill "chips" (a
@@ -860,7 +870,7 @@ export default function PublicMenu() {
                     transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                   >
                     <div className="mb-4">
-                      <h3 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+                      <h3 data-shop-title className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
                         {category.name}
                       </h3>
                     </div>
@@ -879,25 +889,14 @@ export default function PublicMenu() {
             </div>
           )}
 
-          {/* Interactive summary cards: hours directly precede customer reviews. */}
-          {(profile.workingHours?.length > 0 || reviewsEnabled) && (
-          <section className="mt-10 grid gap-4 sm:grid-cols-2">
-            {profile.workingHours?.length > 0 && (
-              <button type="button" onClick={() => setInfoPanel('hours')} className="luxury-glass luxury-card group rounded-3xl border p-5 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--merchant-primary)]">
-                <div className="flex items-start justify-between"><span className="accent-surface btn-glow btn-glow-custom flex h-11 w-11 items-center justify-center rounded-2xl text-white"><Icon name="clock" className="h-5 w-5" /></span><Icon name="chevronDown" className="mt-2 h-4 w-4 -rotate-90 text-slate-400 transition-transform group-hover:-translate-x-1 rtl:rotate-90 rtl:group-hover:translate-x-1" /></div>
-                <h2 className="mt-5 text-lg font-bold text-slate-900 dark:text-white">{vt('public.openingHours')}</h2>
-                <p className="mt-1 text-sm text-slate-500">{nextOpenHour ? `${nextOpenHour.open} – ${nextOpenHour.close}` : vt('public.closed')}</p>
-              </button>
-            )}
-            {reviewsEnabled && (
-              <button type="button" onClick={() => setInfoPanel('reviews')} className="luxury-glass luxury-card group rounded-3xl border p-5 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--merchant-primary)]">
-                <div className="flex items-start justify-between"><span className="accent-surface btn-glow btn-glow-custom flex h-11 w-11 items-center justify-center rounded-2xl text-white"><Icon name="star" className="h-5 w-5" /></span><Icon name="chevronDown" className="mt-2 h-4 w-4 -rotate-90 text-slate-400 transition-transform group-hover:-translate-x-1 rtl:rotate-90 rtl:group-hover:translate-x-1" /></div>
-                <h2 className="mt-5 text-lg font-bold text-slate-900 dark:text-white">{t('public.customerReviews')}</h2>
-                <div className="mt-2 flex items-center gap-2">{reviews.length ? <><StarRating value={avgRating} size="sm" /><span className="text-sm text-slate-500">{avgRating.toFixed(1)} ({reviews.length})</span></> : <span className="text-sm text-slate-500">{t('public.leaveReview')}</span>}</div>
-              </button>
-            )}
-          </section>
-          )}
+          <StoreInfoCards
+            workingHours={profile.workingHours}
+            isOpen={isOpen}
+            reviewsEnabled={reviewsEnabled}
+            reviews={reviews}
+            avgRating={avgRating}
+            onOpen={setInfoPanel}
+          />
         </div>
 
         {/* Permanent platform attribution — see PoweredBy (not merchant-editable). */}
@@ -913,9 +912,22 @@ export default function PublicMenu() {
         onEnter={enterFromSplash}
       />
 
-      {/* Floating bottom nav — Menu (back to top) + Cart (opens the drawer). */}
+      {/* Floating bottom nav: menu (back to top), search and cart (opens the drawer). */}
       <StorefrontNav
         itemCount={cart.totalItems}
+        total={cart.totalPrice}
+        currency={cart.totalCurrency}
+        searchOpen={searchOpen}
+        onSearchClick={() => {
+          setSearchOpen(true)
+          // The field sits under the header, whose height differs per design.
+          window.requestAnimationFrame(() => {
+            const field = document.querySelector('.public-search-panel input')
+            field?.focus({ preventScroll: true })
+            field?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' })
+          })
+        }}
+        peek={cartPhotos}
         onMenuClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         onCartClick={() => setCartOpen(true)}
       />
@@ -927,7 +939,6 @@ export default function PublicMenu() {
         open={cartOpen}
         onClose={() => setCartOpen(false)}
         title={t('public.cart.yourOrder')}
-        headerArt={<ClothMirror />}
         panelStyle={themedPanelStyle(theme)}
         panelClassName="storefront-modal notranslate"
         footer={

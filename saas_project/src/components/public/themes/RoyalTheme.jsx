@@ -181,7 +181,7 @@ function RoyalItem({ item, onOpen, onQuickAdd }) {
   const { t } = useVerticalT()
   const { cover, focus, blocked, status, originalPrice, hasDiscount, discountPct } = itemState(item)
   return (
-    <div className={`sf-royal-item group relative flex gap-4 py-5 ${blocked ? 'is-blocked' : ''}`}>
+    <div data-shop-card="row" className={`sf-royal-item group relative flex gap-4 py-5 ${blocked ? 'is-blocked' : ''}`}>
       <button
         type="button"
         onClick={onOpen}
@@ -189,7 +189,7 @@ function RoyalItem({ item, onOpen, onQuickAdd }) {
         className="absolute inset-0 z-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--merchant-primary)]"
       />
       {cover && (
-        <div className="sf-royal-thumb pointer-events-none relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl sm:h-24 sm:w-24">
+        <div data-shop-photo className="sf-royal-thumb pointer-events-none relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl sm:h-24 sm:w-24">
           <img
             loading="lazy"
             decoding="async"
@@ -199,7 +199,7 @@ function RoyalItem({ item, onOpen, onQuickAdd }) {
             className={`h-full w-full object-cover transition-transform duration-700 group-hover:scale-110 ${blocked ? 'opacity-60 grayscale' : ''}`}
           />
           {hasDiscount && (
-            <span className="sf-royal-discount absolute start-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold">
+            <span data-shop-tag="small" className="sf-royal-discount absolute start-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold">
               <bdi dir="ltr">-{discountPct}%</bdi>
             </span>
           )}
@@ -237,6 +237,7 @@ function RoyalItem({ item, onOpen, onQuickAdd }) {
                 onQuickAdd?.(item)
               }}
               aria-label={t('public.quickAdd', { name: item.name })}
+              data-shop-add
               className="sf-royal-add pointer-events-auto relative z-10 inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-bold transition-transform hover:scale-105 active:scale-95"
             >
               <Icon name="plus" className="h-3.5 w-3.5" />
@@ -264,7 +265,7 @@ export function RoyalMenu({ categories, onOpen, onQuickAdd }) {
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="mb-2 text-center">
-            <h3 className="sf-royal-display sf-royal-section-title text-3xl font-bold sm:text-4xl">{category.name}</h3>
+            <h3 data-shop-title className="sf-royal-display sf-royal-section-title text-3xl font-bold sm:text-4xl">{category.name}</h3>
             <Ornament className="mt-3" />
           </div>
           <div className="sf-royal-list grid grid-cols-1 gap-x-12 md:grid-cols-2">

@@ -384,6 +384,8 @@
       "gardenHint": "Soft and fresh: calm colours, a leaf-shaped logo, round photos.",
       "boutique": "Boutique",
       "boutiqueHint": "Store luxury: black and white with tall product photos. Ideal for fashion.",
+      "beauty": "Cosmetics",
+      "beautyHint": "Made for makeup and skincare: a compact opens to show your products in its mirror, lipsticks and brushes move at the sides, and shades show on every product.",
       "view": "View store",
       "saveNote": "Your store switches design when you press “Save”."
     },
@@ -890,6 +892,7 @@
     "select": "Select {{name}}",
     "inStock": "{{n}} in stock",
     "closed": "Closed",
+    "today": "Today",
     "openNow": "Open now",
     "menuComingSoon": "Menu coming soon",
     "menuComingSoonHint": "This restaurant hasn't published any items yet.",

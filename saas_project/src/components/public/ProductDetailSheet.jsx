@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from '../ui/Icon'
 import Price from './Price'
-import ClothMirror from './ClothMirror'
+import RollingPrice from './RollingPrice'
 import { useVerticalT } from '../../hooks/useVerticalT'
 import { publicService } from '../../services/publicService'
+import { shopIsLive } from '../../utils/confetti'
+import { flyToCart } from '../../utils/flyToCart'
+import { arriveAt, returnFrom } from '../../utils/photoFlight'
 
 // Common colour names (English / Arabic / Kurdish) → hex, so a "Color" option
 // renders as real swatches. Unknown names fall back to a text pill.
@@ -37,6 +40,16 @@ const isLightHex = (hex) => {
   return 0.299 * r + 0.587 * g + 0.114 * b > 170
 }
 
+/** The gallery photo in view (index 0 for a product that has only one). */
+function shownPhoto(gallery) {
+  if (!gallery) return null
+  const middle = gallery.getBoundingClientRect().left + gallery.clientWidth / 2
+  return [...gallery.querySelectorAll('img')].find((image) => {
+    const box = image.getBoundingClientRect()
+    return box.left <= middle && box.right >= middle
+  }) ?? null
+}
+
 export default function ProductDetailSheet({ item, available, merchantId, onClose, onAdd }) {
   const { t } = useVerticalT()
   const [selectedQuantity, setSelectedQuantity] = useState(1)
@@ -50,9 +63,11 @@ export default function ProductDetailSheet({ item, available, merchantId, onClos
 
   // Animated dismiss: slide the sheet down, then actually close ~280ms later.
   // Every close path (backdrop, X, Close, Escape, add-to-cart) goes through this.
-  const requestClose = useCallback(() => {
+  const requestClose = useCallback((outcome) => {
     if (closingRef.current) return
     closingRef.current = true
+    // Dismissed, the photo goes back to its card; added, it is on its way to the cart.
+    if (outcome !== 'added') returnFrom(shownPhoto(galleryRef.current))
     setClosing(true)
     setTimeout(onClose, 280)
   }, [onClose])
@@ -143,6 +158,9 @@ export default function ProductDetailSheet({ item, available, merchantId, onClos
     }
   }, [item])
 
+  // On the living design the photo that was tapped grows into this one.
+  useLayoutEffect(() => (item ? arriveAt(galleryRef.current?.querySelector('img')) : undefined), [item])
+
   useEffect(() => {
     if (!item) return undefined
     const closeOnEscape = (event) => event.key === 'Escape' && requestClose()
@@ -154,7 +172,8 @@ export default function ProductDetailSheet({ item, available, merchantId, onClos
   const addSelectedQuantity = () => {
     if (!canAdd) return
     onAdd(item, selectedQuantity, selectedVariant, selectedAttrs)
-    requestClose()
+    if (shopIsLive()) flyToCart(shownPhoto(galleryRef.current))
+    requestClose('added')
   }
 
   // Track which image is centred so the dots reflect the swipe position. Uses
@@ -215,12 +234,10 @@ export default function ProductDetailSheet({ item, available, merchantId, onClos
         {gallery.length > 0 ? (
           // Full-bleed hero carousel: the image runs edge-to-edge to the sheet's
           // top and sides, rounding with the sheet's own top corners.
-          <div className="product-gallery relative -mx-5 overflow-hidden rounded-t-3xl">
-          <ClothMirror />
           <div
             ref={galleryRef}
             onScroll={onGalleryScroll}
-            className="product-gallery-row relative flex snap-x snap-mandatory items-start overflow-x-auto rounded-t-3xl bg-[color-mix(in_srgb,var(--storefront-background)_16%,white)] [scrollbar-width:none] dark:bg-[var(--storefront-background)] sm:rounded-t-3xl [&::-webkit-scrollbar]:hidden"
+            className="relative -mx-5 flex snap-x snap-mandatory items-start overflow-x-auto rounded-t-3xl bg-[color-mix(in_srgb,var(--storefront-background)_16%,white)] [scrollbar-width:none] dark:bg-[var(--storefront-background)] sm:rounded-t-3xl [&::-webkit-scrollbar]:hidden"
           >
             {gallery.map((src, index) => (
               <img loading="lazy" decoding="async"
@@ -233,8 +250,7 @@ export default function ProductDetailSheet({ item, available, merchantId, onClos
               />
             ))}
             {/* Soft fade so the image melts into the sheet's content below. */}
-            <div className="product-gallery-fade pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[color-mix(in_srgb,var(--storefront-background)_16%,white)] to-transparent dark:from-[var(--storefront-background)]" />
-          </div>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[color-mix(in_srgb,var(--storefront-background)_16%,white)] to-transparent dark:from-[var(--storefront-background)]" />
           </div>
         ) : (
           <div className="-mx-5 flex aspect-[4/3] items-center justify-center rounded-t-3xl bg-slate-100 dark:bg-slate-800">
@@ -271,7 +287,7 @@ export default function ProductDetailSheet({ item, available, merchantId, onClos
                     <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-600 dark:bg-red-500/15 dark:text-red-300">-{discountPct}%</span>
                   </div>
                 )}
-                <Price value={displayedPrice} currency={item.currency} className="price-text whitespace-nowrap text-2xl font-extrabold tracking-tight" />
+                <RollingPrice value={displayedPrice} currency={item.currency} className="price-text whitespace-nowrap text-2xl font-extrabold tracking-tight" />
               </div>
             )}
           </div>
@@ -440,7 +456,7 @@ export default function ProductDetailSheet({ item, available, merchantId, onClos
                 <span className="flex min-w-0 flex-col items-center leading-tight sm:flex-row sm:gap-2">
                   <span className="whitespace-nowrap text-sm sm:text-base">{t('public.addToCart')}</span>
                   <span aria-hidden="true" className="hidden opacity-60 sm:inline">·</span>
-                  <Price
+                  <RollingPrice
                     value={Number(displayedPrice) * selectedQuantity}
                     currency={item.currency}
                     className="whitespace-nowrap text-xs font-semibold tabular-nums opacity-90 sm:text-base sm:font-bold sm:opacity-100"

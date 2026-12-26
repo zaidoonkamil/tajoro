@@ -3,28 +3,31 @@ import { useTranslation } from 'react-i18next'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import Icon from '../../ui/Icon'
 import Price from '../Price'
-import SocialLinks from '../SocialLinks'
+import RollingPrice from '../RollingPrice'
+import AboutStore from './AboutStore'
 import { OpenStatus, StorefrontTools } from './ThemeShared'
 import { directionFor } from '../../../i18n/languages'
 import { useVerticalT } from '../../../hooks/useVerticalT'
 import { useActiveTabInView } from '../../../hooks/useActiveTabInView'
+import { useShutter } from '../../../hooks/useShutter'
 import { itemState } from '../../../utils/itemState'
 import { focusPosition } from '../../../utils/coverFocus'
-import { contactLinks } from '../../../utils/storefrontContact'
-import { flyToCart } from '../../../utils/flyToCart'
-import { ripple } from '../../../utils/clothEngine'
+import { carouselPose, stagePose } from '../../../utils/liveMath'
+import { leaveFrom } from '../../../utils/photoFlight'
 import { nameLines, saleItems, sectionLayout, stageItems } from '../../../utils/vitrine'
 
 /**
  * "Vitrine" — the storefront as a shop window, and the default design.
  *
- * Everything stands in front of one sheet of living satin (ClothBackground)
- * that runs behind the whole page, moves with every touch, and takes the colour
- * of whichever product is being looked at. On it: the store's name as large as
- * the screen allows, a stage of products the customer swipes through and can
- * buy from, then each category, its name drifting past behind its products.
- * Text on the cloth is --cloth-ink; products sit on plain plates. Styling lives
- * in index.css under .sf-theme-vitrine.
+ * The first screen is the store's own colour with its name set as large as the
+ * screen allows. A shop shutter covers the window while the products load, then
+ * rolls up on them: a stage the customer swipes through and can buy from. Below, the page goes
+ * quiet: large photos, plain surfaces, and a layout that changes from one
+ * category to the next. Styling lives in index.css under .sf-theme-vitrine.
+ *
+ * Products behave like things in a real shop: they ride a carousel into place,
+ * are dealt onto the page, carry tags that swing, and drop into the bag. That
+ * is shared by every design: see hooks/useShopMotion.js.
  */
 
 const EASE = [0.22, 1, 0.36, 1]
@@ -32,6 +35,7 @@ const ADVANCE_MS = 3800
 // The stage moves by itself for about one visit of every product, then rests.
 const MAX_ADVANCES = 8
 const DRAG_START_PX = 7
+const CAROUSEL_MS = 2100
 
 const hasOptions = (item) => Boolean(item.variants?.length || item.attributes?.length)
 
@@ -96,13 +100,9 @@ function FittedName({ name }) {
 
 /* ── The stage ────────────────────────────────────────────────────────── */
 
-function cardTransform(offset, sign) {
-  const distance = Math.abs(offset)
-  // Neighbours stand close; those further out tuck in behind them.
-  const spread = Math.sign(offset) * (distance <= 1 ? distance * 0.78 : 0.78 + (distance - 1) * 0.52)
-  const turn = Math.max(-1, Math.min(1, offset)) * -26
-  return `translateX(calc(var(--v-card) * ${sign * spread})) translateZ(${-120 * distance}px) rotateY(${sign * turn}deg)`
-}
+const poseTransform = ({ x, z, turn, rise = 0 }, sign) =>
+  `translateX(calc(var(--v-card) * ${sign * x})) translateY(${rise}%) translateZ(${z}px) rotateY(${sign * turn}deg)`
+const cardTransform = (offset, sign) => poseTransform(stagePose(offset), sign)
 
 function Stage({ items, start, open, onOpen, onQuickAdd }) {
   const { t } = useVerticalT()
@@ -121,20 +121,66 @@ function Stage({ items, start, open, onOpen, onQuickAdd }) {
   const current = items[Math.min(active, last)]
   const { originalPrice, hasDiscount } = itemState(current)
 
-  // The products wait below as one pile, then are thrown out across the stage
-  // on a wave.
+  // As the shutter clears them the products ride past on a carousel that slows
+  // to a stop with the lead one in front. One or two can't make a carousel, so
+  // they are dealt out from a pile instead. Frames go straight to the elements;
+  // React takes over, from the same positions, once `dealt` is set.
   useEffect(() => {
-    if (!open) return undefined
-    const timer = window.setTimeout(() => {
+    if (!open || dealt) return undefined
+    if (reduceMotion || items.length < 3) {
+      const timer = window.setTimeout(() => setDealt(true), reduceMotion ? 0 : 380)
+      return () => window.clearTimeout(timer)
+    }
+    const stage = stageRef.current
+    const cards = [...stage.querySelectorAll('.v-stage-card')]
+    const width = cards[0].offsetWidth
+    stage.classList.add('is-carousel')
+    let began = 0
+    let frame = 0
+    const ride = (now) => {
+      began ||= now
+      const time = Math.min(1, (now - began) / CAROUSEL_MS)
+      cards.forEach((card, index) => {
+        const pose = carouselPose(index - start, cards.length, time, width)
+        card.style.transform = poseTransform(pose, sign)
+        card.style.opacity = pose.opacity
+        card.style.zIndex = time < 1 ? Math.round(50 + pose.z / 20) : 50 - Math.abs(index - start) * 10
+        card.querySelector('.v-stage-shade').style.opacity = pose.shade
+      })
+      if (time < 1) {
+        frame = window.requestAnimationFrame(ride)
+        return
+      }
+      stage.classList.remove('is-carousel')
       setDealt(true)
-      const box = stageRef.current?.getBoundingClientRect()
-      if (box) ripple(box.left + box.width / 2, box.top + box.height / 2, 0.75)
-    }, reduceMotion ? 0 : 120)
-    return () => window.clearTimeout(timer)
-  }, [open, reduceMotion])
+    }
+    frame = window.requestAnimationFrame(ride)
+    return () => window.cancelAnimationFrame(frame)
+  }, [open, dealt, reduceMotion, items.length, start, sign])
+
+  // Scrolling away, the products open like a hand of cards.
+  useEffect(() => {
+    if (reduceMotion) return undefined
+    const stage = stageRef.current
+    let frame = 0
+    const sync = () => {
+      frame = 0
+      const box = stage.getBoundingClientRect()
+      if (box.bottom < 0) return
+      stage.style.setProperty('--fan', Math.max(0, Math.min(1, window.scrollY / (box.bottom + window.scrollY))).toFixed(3))
+    }
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(sync)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [reduceMotion])
 
   useEffect(() => {
-    if (!open || reduceMotion || touched || items.length < 3) return undefined
+    if (!dealt || reduceMotion || touched || items.length < 3) return undefined
     let step = 1
     let count = 0
     const timer = window.setInterval(() => {
@@ -148,7 +194,7 @@ function Stage({ items, start, open, onOpen, onQuickAdd }) {
       })
     }, ADVANCE_MS)
     return () => window.clearInterval(timer)
-  }, [open, reduceMotion, touched, items.length, last])
+  }, [dealt, reduceMotion, touched, items.length, last])
 
   const go = (index) => {
     setTouched(true)
@@ -192,13 +238,14 @@ function Stage({ items, start, open, onOpen, onQuickAdd }) {
 
   const position = active + (drag ?? 0)
 
+  const activePhoto = () => stageRef.current?.querySelector('.v-stage-card.is-active img')
   const add = () => {
+    leaveFrom(activePhoto())
     onQuickAdd(current)
-    if (!hasOptions(current)) flyToCart(stageRef.current?.querySelector('.v-stage-card.is-active img'))
   }
 
   return (
-    <div className="v-stage-wrap" data-cloth-src={itemState(current).cover || undefined}>
+    <div className="v-stage-wrap">
       <div
         ref={stageRef}
         role="group"
@@ -235,15 +282,18 @@ function Stage({ items, start, open, onOpen, onQuickAdd }) {
                   dragged.current = false
                   return
                 }
-                if (isActive) onOpen(item)
-                else go(index)
+                if (isActive) {
+                  leaveFrom(activePhoto())
+                  onOpen(item)
+                } else go(index)
               }}
               className={`v-stage-card ${isActive ? 'is-active' : ''}`}
               style={{
                 transform: dealt
                   ? cardTransform(offset, sign)
-                  : `translateY(70%) rotate(${(index - start) * 9}deg) scale(.5)`,
-                opacity: dealt ? Math.max(0, Math.min(1, 3 - distance)) : 0,
+                  : `translateY(24%) rotate(${(index - start) * 5}deg) scale(.86)`,
+                opacity: dealt ? Math.max(0, Math.min(1, 3 - distance)) : index === start ? 1 : 0,
+                '--o': offset,
                 zIndex: 50 - Math.round(distance * 10),
               }}
             >
@@ -267,19 +317,23 @@ function Stage({ items, start, open, onOpen, onQuickAdd }) {
       </div>
 
       <div className="v-caption">
-        <motion.div
-          key={current.id}
-          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: EASE }}
-          className="min-w-0"
-        >
-          <p dir="auto" className="v-caption-name v-display line-clamp-1">{current.name}</p>
+        <div className="min-w-0">
+          <motion.p
+            key={current.id}
+            initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: EASE }}
+            dir="auto"
+            className="v-caption-name v-display line-clamp-1"
+          >
+            {current.name}
+          </motion.p>
+          {/* Not keyed: the price counts from one product's to the next. */}
           <p className="v-caption-price">
-            <Price value={current.price} currency={current.currency} />
+            <RollingPrice value={current.price} currency={current.currency} />
             {hasDiscount && <Price value={originalPrice} currency={current.currency} className="v-was" />}
           </p>
-        </motion.div>
+        </div>
         <button type="button" onClick={add} className="v-buy">
           <Icon name="plus" className="h-5 w-5" />
           {t('public.add')}
@@ -302,58 +356,6 @@ function StagePlaceholder() {
   )
 }
 
-/** Resolves once a photo can be painted, or after `limit` ms on a slow line. */
-function whenPainted(src, limit = 1600) {
-  if (!src) return Promise.resolve()
-  const image = new Image()
-  image.src = src
-  return Promise.race([
-    image.decode().catch(() => {}),
-    new Promise((resolve) => {
-      window.setTimeout(resolve, limit)
-    }),
-  ])
-}
-
-/** True once the lead product can be shown, photo and all. Stays true. */
-function useReady(leadItem) {
-  const [ready, setReady] = useState(false)
-  const found = Boolean(leadItem)
-  const cover = leadItem ? itemState(leadItem).cover : null
-  useEffect(() => {
-    if (ready || !found) return undefined
-    let gone = false
-    whenPainted(cover).then(() => !gone && setReady(true))
-    return () => {
-      gone = true
-    }
-  }, [ready, found, cover])
-  return ready
-}
-
-/** Marks each card and heading as it is scrolled to, for its entrance (index.css). */
-function useEntrances(watch) {
-  const ref = useRef(null)
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const { target, isIntersecting } of entries) {
-          if (!isIntersecting) continue
-          target.dataset.seen = ''
-          observer.unobserve(target)
-        }
-      },
-      { rootMargin: '0px 0px -6% 0px' },
-    )
-    ref.current?.querySelectorAll('.v-card:not([data-seen]), .v-title:not([data-seen])').forEach((element) => observer.observe(element))
-    return () => observer.disconnect()
-  }, [watch])
-  return ref
-}
-
-/** The photo a section dyes the cloth with (see ClothBackground). */
-const clothSrc = (items) => items.map((item) => itemState(item).cover).find(Boolean) || undefined
-
 export function VitrineHeader({
   profile,
   businessName,
@@ -374,10 +376,7 @@ export function VitrineHeader({
   // Scrolling away, the name lags so the products pass in front of it.
   const drift = useTransform(scrollY, [0, 700], [0, reduceMotion ? 0 : 150])
   const { items, start } = useMemo(() => stageItems(categories), [categories])
-  const ready = useReady(items[start])
-  const links = contactLinks(profile)
-  const hasSocial = Object.values(profile.socialLinks || {}).some(Boolean)
-  const rated = reviewsEnabled && reviewCount > 0
+  const shutter = useShutter(items[start], reduceMotion)
 
   return (
     <header className="sf-header v-header">
@@ -405,51 +404,30 @@ export function VitrineHeader({
                 key={items.map((item) => item.id).join()}
                 items={items}
                 start={start}
-                open={ready}
+                open={shutter !== 'closed'}
                 onOpen={onOpen}
                 onQuickAdd={onQuickAdd}
               />
             ) : (
               <StagePlaceholder />
             )}
+            {shutter !== 'open' && (
+              <div aria-hidden="true" className={`v-shutter ${shutter === 'opening' ? 'is-opening' : ''}`}>
+                <span />
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {!searchOpen && (profile.description || links.length > 0 || hasSocial || rated) && (
-        <div className="v-about">
-          {profile.description && (
-            <button type="button" onClick={onAbout} dir="auto" className="v-about-text line-clamp-3">
-              {profile.description}
-            </button>
-          )}
-          <div className="v-about-links">
-            {rated && (
-              <span className="v-link">
-                <Icon name="star" className="h-4 w-4" />
-                <b>{avgRating.toFixed(1)}</b> ({reviewCount})
-              </span>
-            )}
-            {links.map((link) => {
-              const content = (
-                <>
-                  <Icon name={link.icon} className="h-4 w-4 shrink-0" />
-                  <span dir={link.ltr ? 'ltr' : undefined}>{link.label}</span>
-                </>
-              )
-              return link.href ? (
-                <a key={link.key} href={link.href} target="_blank" rel="noopener noreferrer" className="v-link">
-                  {content}
-                </a>
-              ) : (
-                <span key={link.key} className="v-link">
-                  {content}
-                </span>
-              )
-            })}
-            {hasSocial && <SocialLinks links={profile.socialLinks} />}
-          </div>
-        </div>
+      {!searchOpen && (
+        <AboutStore
+          profile={profile}
+          reviewsEnabled={reviewsEnabled}
+          reviewCount={reviewCount}
+          avgRating={avgRating}
+          onAbout={onAbout}
+        />
       )}
     </header>
   )
@@ -458,13 +436,11 @@ export function VitrineHeader({
 /* ── Category navigation ──────────────────────────────────────────────── */
 
 export function VitrineCategoryNav({ categories, activeId, onSelect }) {
-  const reduceMotion = useReducedMotion()
   const barRef = useActiveTabInView(activeId)
+  const reduceMotion = useReducedMotion()
   return (
-    // layoutRoot / layoutScroll: the pill is measured within the bar, which is
-    // pinned to the screen and scrolls sideways by itself.
-    <motion.nav layoutRoot className="sf-category-nav v-nav">
-      <motion.div layoutScroll ref={barRef} className="scrollbar-hide v-nav-row">
+    <nav className="sf-category-nav v-nav">
+      <div ref={barRef} className="scrollbar-hide v-nav-row">
         {categories.map((category) => {
           const active = category.id === activeId
           return (
@@ -476,23 +452,24 @@ export function VitrineCategoryNav({ categories, activeId, onSelect }) {
               aria-current={active ? 'true' : undefined}
               className={`v-nav-item v-display ${active ? 'is-active' : ''}`}
             >
+              {/* One pill that slides between the categories. */}
               {active && (
                 <motion.span
                   layoutId="v-nav-pill"
                   aria-hidden="true"
                   className="v-nav-pill"
-                  transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
+                  transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 27 }}
                 />
               )}
               {category.image && (
                 <img src={category.image} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(category.imageFocus) }} />
               )}
-              <span className="relative">{category.name}</span>
+              {category.name}
             </button>
           )
         })}
-      </motion.div>
-    </motion.nav>
+      </div>
+    </nav>
   )
 }
 
@@ -500,7 +477,7 @@ export function VitrineCategoryNav({ categories, activeId, onSelect }) {
 
 function Discount({ pct }) {
   return (
-    <span className="v-discount v-display">
+    <span data-shop-tag="wide" className="v-discount v-display">
       <bdi dir="ltr">-{pct}%</bdi>
     </span>
   )
@@ -508,7 +485,6 @@ function Discount({ pct }) {
 
 function ProductCard({ item, onOpen, onQuickAdd, lead = false }) {
   const { t } = useVerticalT()
-  const photoRef = useRef(null)
   const [added, setAdded] = useState(false)
   const { cover, focus, blocked, status, originalPrice, hasDiscount, discountPct } = itemState(item)
 
@@ -522,15 +498,19 @@ function ProductCard({ item, onOpen, onQuickAdd, lead = false }) {
     onQuickAdd(item)
     if (hasOptions(item)) return // opens the sheet to choose; nothing added yet
     setAdded(true)
-    flyToCart(photoRef.current)
   }
 
   return (
-    <div className={`v-card ${lead ? 'is-lead' : ''} ${blocked ? 'is-blocked' : ''}`}>
-      <button type="button" onClick={() => onOpen(item)} aria-label={item.name} className="v-card-open" />
-      <div className="v-photo">
+    <div data-shop-card={lead ? 'lead' : ''} className={`v-card ${lead ? 'is-lead' : ''} ${blocked ? 'is-blocked' : ''}`}>
+      <button
+        type="button"
+        onClick={() => onOpen(item)}
+        aria-label={item.name}
+        className="v-card-open"
+      />
+      <div data-shop-photo className="v-photo">
         {cover ? (
-          <img ref={photoRef} src={cover} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(focus) }} />
+          <img src={cover} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(focus) }} />
         ) : (
           <span aria-hidden="true" className="v-letter v-display">{item.name.charAt(0)}</span>
         )}
@@ -541,6 +521,7 @@ function ProductCard({ item, onOpen, onQuickAdd, lead = false }) {
         {!blocked && (
           <button
             type="button"
+            data-shop-add
             onClick={add}
             aria-label={t('public.quickAdd', { name: item.name })}
             className={`v-add ${added ? 'is-added' : ''}`}
@@ -583,39 +564,22 @@ function Products({ items, layout, onOpen, onQuickAdd }) {
   )
 }
 
-/** A section's name, running past behind its products. */
-function Drift({ text }) {
-  return (
-    <span aria-hidden="true" className="v-drift v-display">
-      <span>{`${text}  `.repeat(6)}</span>
-    </span>
-  )
-}
-
 export function VitrineMenu({ categories, onOpen, onQuickAdd, searching }) {
   const { t } = useVerticalT()
   const sale = useMemo(() => (searching ? [] : saleItems(categories)), [categories, searching])
-  const ref = useEntrances(categories)
   return (
-    <div ref={ref} className="v-menu">
+    <div className="v-menu">
       {sale.length >= 2 && (
-        <section className="v-section" data-cloth-src={clothSrc(sale)}>
-          <Drift text={t('public.vitrine.sale')} />
-          <h3 className="v-title v-display">{t('public.vitrine.sale')}</h3>
+        <section className="v-sale">
+          <h3 data-shop-title className="v-title v-display">{t('public.vitrine.sale')}</h3>
           <Products items={sale.slice(0, 10)} layout="rail" onOpen={onOpen} onQuickAdd={onQuickAdd} />
         </section>
       )}
       {categories.map((category, index) =>
         // The menu loads in pages, so a category can be here before its items.
         category.items.length ? (
-          <section
-            key={category.id}
-            id={`category-${category.id}`}
-            className="v-section"
-            data-cloth-src={searching ? undefined : clothSrc(category.items)}
-          >
-            {!searching && <Drift text={category.name} />}
-            <h3 className="v-title v-display">{category.name}</h3>
+          <section key={category.id} id={`category-${category.id}`} className="v-section">
+            <h3 data-shop-title className="v-title v-display">{category.name}</h3>
             <Products
               items={category.items}
               layout={sectionLayout(index, category.items.length, searching)}

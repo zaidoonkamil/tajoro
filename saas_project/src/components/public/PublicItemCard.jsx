@@ -58,7 +58,7 @@ export default function PublicItemCard({ item, onOpen, onQuickAdd }) {
   const hasDiscount = originalPrice != null && originalPrice > Number(item.price)
   const discountPct = hasDiscount ? Math.round((1 - Number(item.price) / originalPrice) * 100) : 0
   return (
-    <div className="public-product-card luxury-card group relative flex w-full flex-col overflow-hidden rounded-3xl border bg-white/35 dark:bg-slate-900/30">
+    <div data-shop-card className="public-product-card luxury-card group relative flex w-full flex-col overflow-hidden rounded-3xl border bg-white/35 dark:bg-slate-900/30">
       {/* Full-bleed open target (sits beneath the visual layer, covers the
           whole card so tapping the info panel opens the sheet too). */}
       <button
@@ -71,7 +71,7 @@ export default function PublicItemCard({ item, onOpen, onQuickAdd }) {
       {/* Photo — inset with its own rounded corners and a fixed 4:3 frame
           (not full-bleed square), so the card's tinted background shows as a
           margin around it, matching the reference's "framed photo" look. */}
-      <div className="pointer-events-none relative m-2 aspect-[4/3] overflow-hidden rounded-2xl">
+      <div data-shop-photo className="pointer-events-none relative m-2 aspect-[4/3] overflow-hidden rounded-2xl">
         {cover ? (
           <img loading="lazy" decoding="async" src={cover} alt="" style={{ objectPosition: focusPosition(item.coverFocus, '50% 0%') }} className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-110 ${blocked ? 'opacity-60 grayscale' : ''}`} />
         ) : (
@@ -87,7 +87,7 @@ export default function PublicItemCard({ item, onOpen, onQuickAdd }) {
 
         {/* Discount badge — below availability when both apply. */}
         {hasDiscount && (
-          <span className={`absolute start-2.5 rounded-full bg-red-600/95 px-2 py-0.5 text-[11px] font-bold text-white ${status ? 'top-9' : 'top-2.5'}`}>
+          <span data-shop-tag={status ? undefined : ''} className={`absolute start-2.5 rounded-full bg-red-600/95 px-2 py-0.5 text-[11px] font-bold text-white ${status ? 'top-9' : 'top-2.5'}`}>
             {/* dir on the text, not the badge: on the badge it would also flip
                 which corner `start` means. In RTL "-20%" otherwise reads "20%-". */}
             <bdi dir="ltr">-{discountPct}%</bdi>
@@ -107,6 +107,7 @@ export default function PublicItemCard({ item, onOpen, onQuickAdd }) {
             onQuickAdd?.(item)
           }}
           aria-label={t('public.quickAdd', { name: item.name })}
+          data-shop-add
           className="accent-text absolute end-3.5 top-3.5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-md ring-2 ring-[var(--merchant-primary)] backdrop-blur transition-transform hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 dark:bg-slate-900"
         >
           <Icon name="plus" className="h-5 w-5" />

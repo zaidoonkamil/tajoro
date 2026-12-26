@@ -1,7 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useVerticalT } from '../../hooks/useVerticalT'
 import Modal from '../ui/Modal'
-import ClothMirror from './ClothMirror'
 import Icon from '../ui/Icon'
 import Select from '../ui/Select'
 import { formatCurrency } from '../../utils/format'
@@ -9,6 +8,7 @@ import Price from './Price'
 import { enabledMethods, methodLabelKey } from '../../config/serviceMethods'
 import { useTheme } from '../../hooks/useTheme'
 import { themedPanelStyle } from '../../utils/themedPanel'
+import { celebrate } from '../../utils/confetti'
 
 /** Order number shown as a zero-padded reference, e.g. 19 → "0019". */
 const orderRef = (n) => String(n ?? '').padStart(4, '0')
@@ -113,13 +113,15 @@ export default function CheckoutModal({
   }
 
   const confirmed = Boolean(placedOrder)
+  useEffect(() => {
+    if (confirmed) celebrate()
+  }, [confirmed])
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={confirmed ? t('public.checkout.orderSent') : t('public.checkout.title')}
-      headerArt={<ClothMirror />}
       panelStyle={themedPanelStyle(theme)}
       panelClassName="storefront-modal notranslate"
       footer={
@@ -157,7 +159,7 @@ export default function CheckoutModal({
               icon badge on this storefront (the stepper, the close button,
               the hours/reviews summary badges). */}
           <div className="text-center">
-            <span className="accent-surface btn-glow btn-glow-custom mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full text-white">
+            <span className="order-check accent-surface btn-glow btn-glow-custom mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full text-white">
               <Icon name="check" className="h-9 w-9" />
             </span>
             <h3 className="mt-4 text-xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -180,7 +182,7 @@ export default function CheckoutModal({
               disconnected light boxes rather than one card. One consistent
               background on the card itself, plain neutral dividers between
               sections, fixes it. */}
-          <div className="mt-5 overflow-hidden rounded-2xl border border-[color-mix(in_srgb,var(--merchant-primary)_16%,transparent)] bg-white text-start shadow-[0_10px_24px_-14px_rgb(15_23_42_/_0.25)] dark:bg-slate-900/85 dark:border-white/10">
+          <div className="order-receipt mt-5 overflow-hidden rounded-2xl border border-[color-mix(in_srgb,var(--merchant-primary)_16%,transparent)] bg-white text-start shadow-[0_10px_24px_-14px_rgb(15_23_42_/_0.25)] dark:bg-slate-900/85 dark:border-white/10">
             {/* Header: "Order details" + the service method chip. Solid
                 accent-surface icon badge, not accent-tint — a pale wash badge
                 is illegible against this now much-lighter card. */}

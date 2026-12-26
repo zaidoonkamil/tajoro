@@ -5,12 +5,16 @@
  * categories: [Arabic name, English name, products]
  * products:   [Arabic name, English name, price, photo, extras]
  * reviews:    [customer, rating, comment, days ago]
+ * theme:      the storefront design it wears; 'vitrine' when left out
  */
 const SHOE_SIZES = [{ name: 'المقاس', values: ['38', '39', '40', '41', '42', '43'] }]
 const CLOTHES_SIZES = { name: 'المقاس', values: ['S', 'M', 'L', 'XL'] }
 
 const STORAGE = (small, large) => ['السعة', [['128GB', small], ['256GB', large]]]
 const VOLUME = (small, large) => ['الحجم', [['50 مل', small], ['100 مل', large]]]
+
+/** Makeup shades: the colours show on the product as well as in its choices. */
+const SHADES = (colors) => [{ name: 'الدرجة', values: Object.keys(colors), colors }]
 
 export const DEMO_STORES = [
   {
@@ -200,6 +204,51 @@ export const DEMO_STORES = [
       ['زبون تجريبي 1', 5, 'الكرسي لونه أحلى من الصورة.', 4],
       ['زبون تجريبي 2', 5, 'المعلّقات غيّرت شكل الصالة.', 11],
       ['زبون تجريبي 3', 4, 'الكنبة مريحة، التوصيل تأخر يوم.', 19],
+    ],
+  },
+  {
+    slug: 'demo-makeup',
+    name: 'هُدُب',
+    type: 'كوزمتك',
+    theme: 'beauty',
+    logo: 'makeup-logo.png',
+    accent: ['#c22245', '#8d1230'],
+    address: 'بغداد، الكرادة',
+    description: 'مكياج وعناية بدرجات تناسب كل بشرة، مع توصيل لكل محافظات العراق. هذا متجر تجريبي.',
+    categories: [
+      ['شفاه', 'Lips', [
+        ['أحمر شفاه فوشيا', 'Fuchsia lipstick', 28000, 'makeup-1', { was: 38000, stock: 22, attributes: SHADES({ فوشيا: '#d6177e', توتي: '#8e1f4f', أحمر: '#c4152c', مرجاني: '#ef5a4c' }), about: 'لون صريح من أول مسحة وثبات يكمل السهرة.' }],
+        ['أحمر شفاه نود', 'Nude lipstick', 26000, 'makeup-2', { stock: 30, attributes: SHADES({ 'نود وردي': '#cf8b80', 'نود دافئ': '#b9755f', خوخي: '#e0a08a' }), about: 'درجات هادئة لكل يوم بملمس كريمي.' }],
+        ['مجموعة روج مرطّب', 'Moisturising lip trio', 42000, 'makeup-3', { stock: 14, attributes: SHADES({ مرجاني: '#e8564f', برتقالي: '#f26a3d', وردي: '#cf5f86' }), about: 'ثلاث درجات مشرقة ترطب الشفايف.' }],
+      ]],
+      ['عيون', 'Eyes', [
+        ['باليت ظلال ترابية', 'Earthy eyeshadow palette', 48000, 'makeup-4', { was: 65000, stock: 11, about: 'مطفي ولامع بعلبة وحدة مع مرآة.' }],
+        ['آيلاينر سائل أسود', 'Black liquid eyeliner', 18000, 'makeup-5', { stock: 35, about: 'راس رفيع يرسم خط واحد بلا تقطيع.' }],
+        ['طقم أقلام وماسكارا', 'Pencil and mascara set', 36000, 'makeup-6', { stock: 16, about: 'للعيون والحواجب، يثبت ضد الماي.' }],
+        ['طقم العيون الكامل', 'Complete eye kit', 95000, 'makeup-7', { stock: 6, about: 'ظلال وماسكارا وأقلام وفرش بمجموعة وحدة.' }],
+      ]],
+      ['بشرة', 'Face', [
+        ['كريم أساس سائل', 'Liquid foundation', 55000, 'makeup-8', { stock: 18, attributes: SHADES({ عاجي: '#f0d3b8', بيج: '#dfb591', رملي: '#cd9c74', عسلي: '#b57f56', قمحي: '#99663f', كراميل: '#7d4f2f' }), about: 'تغطية متوسطة وملمس خفيف يناسب الجو الحار.' }],
+        ['بودرة سائبة', 'Loose setting powder', 32000, 'makeup-9', { was: 40000, stock: 20, about: 'تثبت المكياج وتقلل اللمعة.' }],
+        ['بلاشر بودرة', 'Powder blusher', 29000, 'makeup-10', { stock: 17, attributes: SHADES({ خوخي: '#ef9f85', وردي: '#e58398', مرجاني: '#ec7a63' }), about: 'لون طبيعي ينبني طبقة على طبقة.' }],
+        ['هايلايتر ذهبي وردي', 'Rose gold highlighter', 34000, 'makeup-11', { stock: 0, about: 'لمعة ناعمة على الخدود.' }],
+      ]],
+      ['أظافر وفرش', 'Nails and brushes', [
+        ['طلاء أظافر', 'Nail polish', 12000, 'makeup-12', { stock: 60, attributes: SHADES({ أخضر: '#8cc152', أصفر: '#f2bc1b', برتقالي: '#ee8434', أحمر: '#e23c33', ليلكي: '#a9a3cf' }), about: 'ألوان صيفية وجفاف سريع.' }],
+        ['أظافر لاصقة لامعة', 'Shimmer press-on nails', 15000, 'makeup-13', { stock: 25, about: 'تتركب بدقايق وترجع تستعمليها.' }],
+        ['طقم فرش ناعم', 'Soft brush set', 58000, 'makeup-14', { was: 78000, stock: 9, about: 'فرش للوجه والعيون بشعيرات ناعمة.' }],
+        ['فرش مكياج احترافية', 'Professional makeup brushes', 72000, 'makeup-15', { stock: 7, about: 'لخبيرات التجميل، مع حافظة.' }],
+      ]],
+      ['عناية', 'Skincare', [
+        ['روتين البشرة اليومي', 'Daily skin routine', 88000, 'makeup-16', { stock: 10, about: 'سيروم ومرطب وغسول بخطوات بسيطة.' }],
+        ['مجموعة العناية الليلية', 'Night care set', 110000, 'makeup-17', { was: 135000, stock: 5, about: 'أربع قطع تشتغل وانتِ نايمة.' }],
+        ['مجموعة الترطيب', 'Hydration set', 76000, 'makeup-18', { stock: 12, about: 'مرطب وواقي شمس وبلسم شفايف.' }],
+      ]],
+    ],
+    reviews: [
+      ['زبون تجريبي 1', 5, 'اللون نفس الصورة بالضبط.', 2],
+      ['زبون تجريبي 2', 5, 'كريم الأساس خفيف والدرجة ضبطت.', 7],
+      ['زبون تجريبي 3', 4, 'الفرش ناعمة، التغليف ممتاز.', 15],
     ],
   },
 ]

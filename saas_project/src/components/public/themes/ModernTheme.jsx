@@ -164,14 +164,14 @@ function ModernCard({ item, onOpen, onQuickAdd }) {
   const { t } = useVerticalT()
   const { cover, focus, blocked, status, originalPrice, hasDiscount, discountPct } = itemState(item)
   return (
-    <div className={`sf-modern-item group relative flex flex-col overflow-hidden rounded-[26px] ${blocked ? 'is-blocked' : ''}`}>
+    <div data-shop-card className={`sf-modern-item group relative flex flex-col overflow-hidden rounded-[26px] ${blocked ? 'is-blocked' : ''}`}>
       <button
         type="button"
         onClick={onOpen}
         aria-label={item.name}
         className="absolute inset-0 z-0 rounded-[26px] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--merchant-primary)]"
       />
-      <div className="sf-modern-photo pointer-events-none relative aspect-square overflow-hidden">
+      <div data-shop-photo className="sf-modern-photo pointer-events-none relative aspect-square overflow-hidden">
         {cover ? (
           <img
             loading="lazy"
@@ -195,7 +195,7 @@ function ModernCard({ item, onOpen, onQuickAdd }) {
               </span>
             )}
             {hasDiscount && (
-              <span className="sf-modern-discount rounded-full px-2 py-0.5 text-[11px] font-black text-white">
+              <span data-shop-tag={status ? undefined : ''} className="sf-modern-discount relative rounded-full px-2 py-0.5 text-[11px] font-black text-white">
                 <bdi dir="ltr">-{discountPct}%</bdi>
               </span>
             )}
@@ -225,6 +225,7 @@ function ModernCard({ item, onOpen, onQuickAdd }) {
             onQuickAdd?.(item)
           }}
           aria-label={t('public.quickAdd', { name: item.name })}
+          data-shop-add
           className="sf-modern-add accent-surface absolute bottom-3 end-3 z-10 flex h-10 w-10 items-center justify-center rounded-2xl text-white transition-transform hover:scale-110 active:scale-95"
         >
           <Icon name="plus" className="h-5 w-5" />
@@ -250,7 +251,7 @@ export function ModernMenu({ categories, onOpen, onQuickAdd }) {
         >
           <div className="mb-4 flex items-center gap-3">
             <span aria-hidden="true" className="accent-surface h-7 w-1.5 rounded-full" />
-            <h3 className="sf-modern-ink text-2xl font-black tracking-tight">{category.name}</h3>
+            <h3 data-shop-title className="sf-modern-ink text-2xl font-black tracking-tight">{category.name}</h3>
             <span className="sf-modern-count rounded-full px-2.5 py-0.5 text-xs font-black">{category.items.length}</span>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">

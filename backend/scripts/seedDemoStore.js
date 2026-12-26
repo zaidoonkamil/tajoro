@@ -9,7 +9,7 @@ import { DEMO_STORES } from '../db/demo/stores.js'
 
 /**
  * Creates the demo shops described in db/demo/stores.js (fashion, electronics,
- * beauty, home) — logo, colours, hours, delivery zones, products with photos,
+ * beauty, home, makeup) — logo, colours, hours, delivery zones, products with photos,
  * discounts, options, a sold-out item and reviews — to try the storefront on
  * and to show to prospective merchants.
  *
@@ -50,7 +50,7 @@ async function createStore(conn, store, passwordHash) {
     address: store.address,
     description: store.description,
     status: 'active',
-    storefront_theme: 'vitrine',
+    storefront_theme: store.theme ?? 'vitrine',
     accent_color: store.accent[0],
     accent_shadow: store.accent[1],
     logo: await dataUrl(store.logo, 'image/png'),

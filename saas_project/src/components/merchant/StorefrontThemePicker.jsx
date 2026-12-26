@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion'
+import Button from '../ui/Button'
 import Icon from '../ui/Icon'
 import { useVerticalT } from '../../hooks/useVerticalT'
 import { STOREFRONT_THEMES } from '../../config/storefrontThemes'
@@ -8,9 +9,10 @@ import { STOREFRONT_THEMES } from '../../config/storefrontThemes'
  *
  * Each option is a miniature of that design, drawn in the merchant's own
  * (unsaved) colours, so the choice is made by looking, not by reading a name.
- * The pick saves with the rest of the profile.
+ * The pick saves with the rest of the profile: the Save button here submits the
+ * form around it, and `error` repeats that form's error where it was pressed.
  */
-export default function StorefrontThemePicker({ value, onChange, accent, accentShadow, storefrontUrl }) {
+export default function StorefrontThemePicker({ value, onChange, accent, accentShadow, storefrontUrl, saving = false, error = null }) {
   const { t } = useVerticalT()
   const reduceMotion = useReducedMotion()
   const colours = { '--pv-accent': accent, '--pv-shadow': accentShadow || accent }
@@ -22,6 +24,7 @@ export default function StorefrontThemePicker({ value, onChange, accent, accentS
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">{t('profile.storefrontTheme.title')}</h2>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">{t('profile.storefrontTheme.hint')}</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
         {storefrontUrl && (
           <a
             href={storefrontUrl}
@@ -33,7 +36,16 @@ export default function StorefrontThemePicker({ value, onChange, accent, accentS
             {t('profile.storefrontTheme.view')}
           </a>
         )}
+        <Button type="submit" icon="check" disabled={saving}>
+          {saving ? t('common.saving') : t('common.save')}
+        </Button>
+        </div>
       </div>
+      {error && (
+        <p role="alert" className="mt-4 rounded-2xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-600 dark:text-red-300">
+          {error}
+        </p>
+      )}
 
       <div role="radiogroup" aria-label={t('profile.storefrontTheme.title')} className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
         {STOREFRONT_THEMES.map((key) => {
@@ -351,7 +363,27 @@ function BoutiqueMini() {
   )
 }
 
+function BeautyMini() {
+  return (
+    <div aria-hidden="true" className="relative h-44 overflow-hidden bg-[color-mix(in_srgb,var(--pv-accent)_17%,#fff)]">
+      <span className="absolute -inset-x-3 top-16 h-14 -rotate-6 bg-[var(--pv-accent)] [border-radius:46%_12%_38%_9%/62%_34%_70%_30%]" />
+      <span className="mx-auto mt-3 block h-2.5 w-14 rounded-full bg-[#1d1416]" />
+      <span className="absolute bottom-6 left-[12%] h-9 w-4 rounded-sm bg-[#1b1517]" />
+      <span className="absolute bottom-[3.75rem] left-[calc(12%+2px)] h-9 w-3 bg-[color-mix(in_srgb,var(--pv-accent)_75%,#fff)] [border-radius:90%_10%_0_0/50%_10%_0_0]" />
+      <span className="absolute bottom-6 right-[11%] h-10 w-6 rounded-md bg-[color-mix(in_srgb,var(--pv-accent)_75%,#fff)]" />
+      <span className="absolute bottom-16 right-[calc(11%+6px)] h-9 w-3 rounded-t bg-[#1b1517]" />
+      <span className="absolute left-1/2 top-9 h-20 w-20 -translate-x-1/2 rounded-full border-2 border-[#d9b27c] bg-[#f4eeee] shadow-[0_0_0_3px_#1b1517]" />
+      <span className="absolute bottom-6 left-1/2 flex h-9 w-24 -translate-x-1/2 items-center justify-center gap-1 rounded-[50%] bg-[#1f181a] shadow-[inset_0_0_0_1.5px_#d9b27c]">
+        {[0, 1, 2, 3].map((pan) => (
+          <span key={pan} className="h-3.5 w-3.5 rounded-full bg-[color-mix(in_srgb,var(--pv-accent)_60%,#f4c9b4)]" />
+        ))}
+      </span>
+    </div>
+  )
+}
+
 const KIT_MINIATURES = {
+  beauty: BeautyMini,
   pure: PureMini,
   cafe: CafeMini,
   neon: NeonMini,

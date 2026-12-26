@@ -1,58 +1,84 @@
 import { useTranslation } from 'react-i18next'
 import Icon from '../ui/Icon'
+import RollingPrice from './RollingPrice'
 
 /**
- * Floating bottom navigation for the storefront — two pill buttons the customer
- * always has in reach: "Menu" (jumps back to the top of the menu) and "Cart"
- * (opens the cart drawer, with a live item count).
+ * Floating bottom navigation for the storefront: back to the menu's top, search,
+ * and the cart.
  *
- * "Menu" is the filled/active pill in the merchant's storefront colour
- * (accent-surface); "Cart" is the light one. Centred with `inset-x-0` +
- * `justify-center` so it stays put in both LTR and RTL. Sits at z-40 — below the
- * z-50 modals/sheets, so opening the cart or a product hides it behind the
- * backdrop rather than floating on top.
+ * All three are quiet until there is something to do. Once the cart holds
+ * anything it becomes the bar's one filled button, in the store's colour, and
+ * carries the count and the running total.
  *
- * The *bar itself* stays a plain, understated capsule (modest border/shadow,
- * no blur, no dramatic hover lift) — the polish belongs to the Menu button
- * inside it, not the container carrying it.
+ * Sits at z-40, below the z-50 modals/sheets, so opening the cart or a product
+ * hides it behind the backdrop rather than floating on top. The bar's surface
+ * comes from each theme's CSS (index.css, `.storefront-nav nav`).
+ *
+ * `peek` — photos of what is in the cart, shown standing out of the cart button
+ * like shopping out of a bag. Decoration.
  */
-export default function StorefrontNav({ itemCount = 0, onMenuClick, onCartClick }) {
+export default function StorefrontNav({
+  itemCount = 0,
+  total = 0,
+  currency = 'IQD',
+  searchOpen = false,
+  onMenuClick,
+  onSearchClick,
+  onCartClick,
+  peek = [],
+}) {
   const { t } = useTranslation()
+  const filled = itemCount > 0
 
   return (
-    <div className="storefront-nav pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
-      <nav className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-slate-200/70 bg-white p-1.5 shadow-md dark:border-white/10 dark:bg-slate-900">
-        {/* Menu / home — the one deliberately polished element here: the
-            merchant's own accent-surface gradient plus the same glow used on
-            Add to cart, instead of that flair sitting on the bar itself. */}
-        <button
-          type="button"
-          onClick={onMenuClick}
-          className="btn-glow btn-glow-custom accent-surface flex min-w-[104px] flex-col items-center gap-1 rounded-full px-6 py-2 text-white transition-transform active:scale-95"
-        >
-          <Icon name="home" className="h-5 w-5" />
-          <span className="text-xs font-semibold">{t('public.nav.menu')}</span>
-        </button>
-
-        {/* Cart — light pill with a live count badge. */}
-        <button
-          type="button"
-          data-cart-button // where utils/flyToCart.js lands
-          onClick={onCartClick}
-          className="flex min-w-[104px] flex-col items-center gap-1 rounded-full px-6 py-2 text-slate-700 transition-colors hover:bg-slate-100 active:scale-95 dark:text-slate-100 dark:hover:bg-white/10"
-        >
-          <span className="relative">
-            <Icon name="cart" className="h-5 w-5" />
-            {itemCount > 0 && (
-              // Keyed by the count, so a design can animate each change.
-              <span key={itemCount} className="storefront-cart-count accent-surface absolute -end-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none text-white">
-                {itemCount}
-              </span>
-            )}
+    <div className="storefront-nav pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3">
+      <div className="relative">
+        {peek.length > 0 && (
+          <span aria-hidden="true" className="nav-peek">
+            {peek.map((photo) => (
+              <img key={photo} src={photo} alt="" decoding="async" />
+            ))}
           </span>
-          <span className="text-xs font-semibold">{t('public.nav.cart')}</span>
-        </button>
-      </nav>
+        )}
+        <nav className="nav-bar pointer-events-auto relative border border-slate-200/70 bg-white dark:border-white/10 dark:bg-slate-900">
+          <button type="button" onClick={onMenuClick} className="nav-item text-slate-700 dark:text-slate-100">
+            <Icon name="home" className="h-[1.35rem] w-[1.35rem]" />
+            <span>{t('public.nav.menu')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onSearchClick}
+            aria-pressed={searchOpen}
+            className="nav-item text-slate-700 dark:text-slate-100"
+          >
+            <Icon name="search" className="h-[1.35rem] w-[1.35rem]" />
+            <span>{t('public.search')}</span>
+          </button>
+          <button
+            type="button"
+            data-cart-button // where utils/flyToCart.js lands
+            onClick={onCartClick}
+            className={`nav-item ${filled ? 'nav-cart accent-surface text-white' : 'text-slate-700 dark:text-slate-100'}`}
+          >
+            <span className="relative">
+              <Icon name="cart" className="h-[1.35rem] w-[1.35rem]" />
+              {filled && (
+                <span key={itemCount} className="nav-count">
+                  {itemCount}
+                </span>
+              )}
+            </span>
+            {filled ? (
+              <span className="nav-cart-text">
+                <span>{t('public.nav.cart')}</span>
+                <RollingPrice value={total} currency={currency} className="whitespace-nowrap tabular-nums" />
+              </span>
+            ) : (
+              <span>{t('public.nav.cart')}</span>
+            )}
+          </button>
+        </nav>
+      </div>
     </div>
   )
 }

@@ -22,7 +22,14 @@ export const STOREFRONT_THEMES = [
   'street',
   'garden',
   'boutique',
+  'beauty',
 ]
+
+/**
+ * Designs with an opening of their own: they wear the kit's palette, and the
+ * shared shutter (components/public/ShopMotion.jsx) stays out of their way.
+ */
+export const OWN_ENTRANCE_THEMES = ['vitrine', 'beauty']
 
 export const DEFAULT_STOREFRONT_THEME = 'vitrine'
 
@@ -34,7 +41,7 @@ export function normalizeStorefrontTheme(value) {
  * Designs built from the theme kit (components/public/themes/ThemeKit.jsx):
  * a header, a category navigation and an item layout, picked from the kit's
  * parts, then dressed by that theme's own CSS (index.css, .sf-theme-<key>).
- * Vitrine, classic, royal and modern have components of their own.
+ * Vitrine, classic, royal, modern and beauty have components of their own.
  *
  *   header: 'center' | 'split' | 'cover' | 'hero'
  *   nav:    'pills' | 'tabs'           (numbered: 01, 02 … on tabs and headings)
@@ -57,6 +64,7 @@ export const KIT_LAYOUTS = {
 export const THEME_FONT_URLS = {
   // Covers every Kurdish letter as well as Arabic, which most display faces don't.
   vitrine: 'https://fonts.googleapis.com/css2?family=Beiruti:wght@700..900&display=swap',
+  beauty: 'https://fonts.googleapis.com/css2?family=Marhey:wght@600;700&display=swap',
   royal: 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap',
   cafe: 'https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&display=swap',
   magazine: 'https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;700&display=swap',
@@ -70,7 +78,7 @@ export const THEME_FONT_URLS = {
  * sticky bar, plus breathing room. Classic's bar isn't sticky; the kit's bars
  * are all about the same height.
  */
-export const SCROLL_SPY_OFFSETS = { vitrine: 130, classic: 100, royal: 120, modern: 150, kit: 130 }
+export const SCROLL_SPY_OFFSETS = { vitrine: 130, beauty: 130, classic: 100, royal: 120, modern: 150, kit: 130 }
 
 /**
  * The frame each design shows a product's cover in, for the cover-framing
@@ -81,6 +89,7 @@ export const SCROLL_SPY_OFFSETS = { vitrine: 130, classic: 100, royal: 120, mode
 const SQUARE = { aspect: '1 / 1', round: false, fallback: '50% 50%' }
 export const CARD_FRAMES = {
   vitrine: { aspect: '4 / 5', round: false, fallback: '50% 50%' },
+  beauty: { aspect: '4 / 5', round: false, fallback: '50% 50%' },
   classic: { aspect: '4 / 3', round: false, fallback: '50% 0%' },
   royal: SQUARE,
   modern: SQUARE,

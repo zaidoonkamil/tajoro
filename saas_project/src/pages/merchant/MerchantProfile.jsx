@@ -563,6 +563,8 @@ export default function MerchantProfile() {
       {/* Which design the storefront wears. Saves with the rest of the form. */}
       <div className="mt-6">
         <StorefrontThemePicker
+          saving={saving}
+          error={error}
           value={form.storefrontTheme}
           onChange={(key) => {
             setForm((prev) => ({ ...prev, storefrontTheme: key }))

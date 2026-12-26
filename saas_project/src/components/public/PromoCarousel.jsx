@@ -75,6 +75,8 @@ export default function PromoCarousel({
   // list can leave `active` past the end.
   const active = Math.min(position.active, count - 1)
   const slide = slides[active]
+  // Where each slide stands as the carousel turns (index.css, the living shop).
+  const slideState = (index) => (index === active ? 'current' : index === position.previous ? 'gone' : 'next')
 
   // What tapping the current slide does, or null when it does nothing.
   const action = (() => {
@@ -156,6 +158,7 @@ export default function PromoCarousel({
           <div
             key={item.key}
             aria-hidden={!current}
+            data-shop-slide={slideState(index)}
             className={`absolute inset-0 transition-opacity duration-700 ${current ? 'opacity-100' : 'opacity-0'}`}
           >
             <BannerArtwork
@@ -168,6 +171,7 @@ export default function PromoCarousel({
         ) : (
           <img
             key={item.key}
+            data-shop-slide={slideState(index)}
             loading={index === 0 ? 'eager' : 'lazy'}
             decoding="async"
             src={item.src}

@@ -306,7 +306,7 @@ function StatusBadge({ status }) {
 
 function Photo({ cover, focus, blocked, className = '' }) {
   return (
-    <div className={`sf-kit-photo relative overflow-hidden ${className}`}>
+    <div data-shop-photo className={`sf-kit-photo relative overflow-hidden ${className}`}>
       {cover ? (
         <img
           loading="lazy"
@@ -335,6 +335,7 @@ function AddButton({ item, onQuickAdd, className = '' }) {
         onQuickAdd?.(item)
       }}
       aria-label={t('public.quickAdd', { name: item.name })}
+      data-shop-add
       className={`sf-kit-add pointer-events-auto absolute z-10 flex items-center justify-center transition-transform hover:scale-110 active:scale-95 ${className}`}
     >
       <Icon name="plus" className="h-5 w-5" />
@@ -357,7 +358,7 @@ function OpenTarget({ item, onOpen }) {
 function KitRow({ item, onOpen, onQuickAdd }) {
   const { cover, focus, blocked, status, originalPrice, hasDiscount, discountPct } = itemState(item)
   return (
-    <div className={`sf-kit-row group relative flex items-center gap-4 ${blocked ? 'is-blocked' : ''}`}>
+    <div data-shop-card="row" className={`sf-kit-row group relative flex items-center gap-4 ${blocked ? 'is-blocked' : ''}`}>
       <OpenTarget item={item} onOpen={onOpen} />
       <div className="pointer-events-none relative min-w-0 flex-1">
         {item.brand && <p className="sf-kit-muted text-[11px] font-bold">{item.brand}</p>}
@@ -372,7 +373,7 @@ function KitRow({ item, onOpen, onQuickAdd }) {
       <div className="sf-kit-row-media pointer-events-none relative h-24 w-24 shrink-0 sm:h-28 sm:w-28">
         <Photo cover={cover} focus={focus} blocked={blocked} className="h-full w-full" />
         {hasDiscount && (
-          <span className="sf-kit-discount absolute start-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-black">
+          <span data-shop-tag="small" className="sf-kit-discount absolute start-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-black">
             <bdi dir="ltr">-{discountPct}%</bdi>
           </span>
         )}
@@ -386,7 +387,7 @@ function KitRow({ item, onOpen, onQuickAdd }) {
 function KitCard({ item, onOpen, onQuickAdd }) {
   const { cover, focus, blocked, status, originalPrice, hasDiscount, discountPct } = itemState(item)
   return (
-    <div className={`sf-kit-card group relative flex flex-col ${blocked ? 'is-blocked' : ''}`}>
+    <div data-shop-card className={`sf-kit-card group relative flex flex-col ${blocked ? 'is-blocked' : ''}`}>
       <OpenTarget item={item} onOpen={onOpen} />
       <div className="sf-kit-card-media pointer-events-none relative">
         <Photo cover={cover} focus={focus} blocked={blocked} />
@@ -394,7 +395,7 @@ function KitCard({ item, onOpen, onQuickAdd }) {
           <span className="absolute start-2.5 top-2.5 flex flex-col items-start gap-1">
             <StatusBadge status={status} />
             {hasDiscount && (
-              <span className="sf-kit-discount rounded-full px-2 py-0.5 text-[11px] font-black">
+              <span data-shop-tag={status ? undefined : ''} className="sf-kit-discount relative rounded-full px-2 py-0.5 text-[11px] font-black">
                 <bdi dir="ltr">-{discountPct}%</bdi>
               </span>
             )}
@@ -426,12 +427,12 @@ function KitFeature({ item, onOpen, onQuickAdd }) {
   const { t } = useVerticalT()
   const { cover, focus, blocked, status, originalPrice, hasDiscount, discountPct } = itemState(item)
   return (
-    <div className={`sf-kit-feature group relative grid items-center gap-5 md:grid-cols-2 md:gap-8 ${blocked ? 'is-blocked' : ''}`}>
+    <div data-shop-card="lead" className={`sf-kit-feature group relative grid items-center gap-5 md:grid-cols-2 md:gap-8 ${blocked ? 'is-blocked' : ''}`}>
       <OpenTarget item={item} onOpen={onOpen} />
       <div className="pointer-events-none relative">
         <Photo cover={cover} focus={focus} blocked={blocked} className="sf-kit-feature-photo" />
         {hasDiscount && (
-          <span className="sf-kit-discount absolute start-3 top-3 rounded-full px-2.5 py-1 text-xs font-black">
+          <span data-shop-tag="large" className="sf-kit-discount absolute start-3 top-3 rounded-full px-2.5 py-1 text-xs font-black">
             <bdi dir="ltr">-{discountPct}%</bdi>
           </span>
         )}
@@ -451,6 +452,7 @@ function KitFeature({ item, onOpen, onQuickAdd }) {
                 event.stopPropagation()
                 onQuickAdd?.(item)
               }}
+              data-shop-add
               className="sf-kit-add-text pointer-events-auto relative z-10 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold transition-transform hover:scale-105 active:scale-95"
             >
               <Icon name="plus" className="h-4 w-4" />
@@ -467,7 +469,7 @@ function SectionHead({ category, index, numbered }) {
   return (
     <div className="sf-kit-section-head mb-6 flex items-end gap-3">
       {numbered && <span className="sf-kit-section-num sf-kit-display">{String(index + 1).padStart(2, '0')}</span>}
-      <h3 className="sf-kit-display sf-kit-section-title text-2xl font-bold leading-tight sm:text-3xl">{category.name}</h3>
+      <h3 data-shop-title className="sf-kit-display sf-kit-section-title text-2xl font-bold leading-tight sm:text-3xl">{category.name}</h3>
       <span aria-hidden="true" className="sf-kit-section-rule mb-2.5 flex-1" />
       <span className="sf-kit-section-count mb-1.5 text-xs font-bold">{category.items.length}</span>
     </div>

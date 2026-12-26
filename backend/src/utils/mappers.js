@@ -34,7 +34,7 @@ export function normalizeI18n(raw) {
 /**
  * The storefront designs a merchant can pick. 'vitrine' is the default; keep in step with saas_project/src/config/storefrontThemes.js.
  */
-export const STOREFRONT_THEMES = ['vitrine', 'classic', 'royal', 'modern', 'pure', 'cafe', 'neon', 'magazine', 'street', 'garden', 'boutique']
+export const STOREFRONT_THEMES = ['vitrine', 'classic', 'royal', 'modern', 'pure', 'cafe', 'neon', 'magazine', 'street', 'garden', 'boutique', 'beauty']
 
 /** A known theme key, or 'vitrine' for anything else (including null). */
 export function normalizeStorefrontTheme(value) {
