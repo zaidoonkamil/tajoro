@@ -1,0 +1,2193 @@
+@import 'tailwindcss';
+
+/* Enables `dark:` utilities keyed on the <html data-theme="dark"> attribute
+   (set by ThemeProvider / the pre-paint script in index.html). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Leaflet (LocationPicker, merchant Profile) ships its own `.leaflet-container
+   img { max-width: none }` rule, but Tailwind's preflight `img { max-width:
+   100% }` lives in a cascade layer, and depending on actual import order in
+   the bundle can still win over Leaflet's own unlayered-but-lower-specificity
+   rule, squashing every map tile down to a sliver. Unlayered here (like the
+   rest of this file's plain-CSS overrides) so it reliably wins regardless of
+   load order. */
+.leaflet-container img { max-width: none; }
+
+/* Design tokens for the Super Admin dashboard.
+   Reference these via Tailwind's arbitrary values, e.g. bg-[var(--color-sidebar)]. */
+@theme {
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #d9e6ff;
+  --color-brand-200: #bcd3ff;
+  --color-brand-300: #8eb5ff;
+  --color-brand-400: #598cff;
+  --color-brand-500: #3b6bff;
+  --color-brand-600: #2148f5;
+  --color-brand-700: #1a37e1;
+  --color-brand-800: #1c30b6;
+  --color-brand-900: #1c2e8f;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Browsers default `th` to text-align:center and Tailwind's preflight doesn't
+   reset it, so a table that sets its own alignment ended up with centred
+   headers sitting over start-aligned cells — every column's header drifted from
+   the data under it. Inherit instead, which lets the table decide and still
+   lets an explicit `text-end` th override. */
+th {
+  text-align: inherit;
+}
+
+:root {
+  color-scheme: light;
+  --merchant-primary: #f59e0b;
+  --merchant-shadow: #ea580c;
+  --primary-color: #f59e0b;
+  --glow-color: rgb(245 158 11 / .42);
+  /* Soft halo behind a restaurant's logo. Mixed from the merchant's own brand
+     colours (same idiom as .btn-glow-custom) so every mark emits its own
+     light rather than one hardcoded tone; the resting state is deliberately
+     faint so it reads as depth, and only the hover state really glows. */
+  --logo-glow: color-mix(in srgb, var(--merchant-shadow) 45%, transparent);
+  --logo-glow-hover: color-mix(in srgb, var(--merchant-shadow) 72%, transparent);
+  /* Blue halo for the platform's own mark in the admin topbar. Mixed from the
+     brand scale, not a hardcoded blue, so it tracks the palette — and kept
+     separate from --logo-glow, which is a *merchant's* colour and would be the
+     wrong blue here. */
+  --brand-glow: color-mix(in srgb, var(--color-brand-600) 42%, transparent);
+  --brand-glow-hover: color-mix(in srgb, var(--color-brand-600) 72%, transparent);
+}
+
+/* Text on a brand-coloured fill (the initial badges). That fill is whatever
+   colour the merchant or platform owner picked, so white isn't always
+   readable: on the default amber it was 2.15:1. This picks black or white from
+   the fill's own lightness. Browsers without relative colour syntax keep white. */
+.on-brand { color: #fff; }
+/* Inside @supports rather than as a second declaration: the build's CSS
+   minifier merges same-selector rules and dropped the white fallback. */
+@supports (color: oklch(from red l c h)) {
+  .on-brand { color: oklch(from var(--color-brand-600) clamp(0, (0.62 - l) * 1000, 1) 0 0); }
+  [data-merchant-brand] .on-brand { color: oklch(from var(--primary-color) clamp(0, (0.62 - l) * 1000, 1) 0 0); }
+}
+
+/* Page transition — replays on every route change (the routed content wrapper
+   is keyed on the pathname). Vertical motion is direction-neutral, so it reads
+   the same in LTR and RTL. Disabled for users who prefer reduced motion. */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes modal-enter {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* Reverse of modal-enter, so a dialog eases out instead of vanishing. */
+@keyframes modal-exit {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+
+.modal-panel { animation: modal-enter 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+.modal-panel--closing { animation: modal-exit 200ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+
+/* A consistent, premium interaction layer for controls across all pages. */
+button, a, input, select, textarea {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button svg, a svg {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease;
+}
+
+input, select, textarea {
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.025);
+}
+
+[data-theme='dark'] input, [data-theme='dark'] select, [data-theme='dark'] textarea {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.025), 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+.page-enter {
+    animation: none;
+  }
+  .modal-panel, .modal-panel--closing { animation: none; }
+  .page-enter > * { animation: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Dark theme
+   ---------------------------------------------------------------------------
+   The app uses one consistent palette (white/slate surfaces, slate ink, brand
+   + status tints). Rather than annotate every component with `dark:` variants,
+   we remap that shared vocabulary here. Rules are scoped to
+   [data-theme="dark"] and live outside any @layer, so they win over Tailwind's
+   layered utilities. Direction (RTL/LTR) is untouched — colors are neutral to
+   it, so dark mode works identically in Arabic/Kurdish.
+   ───────────────────────────────────────────────────────────────────────── */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --dk-canvas: #0b1120; /* page background       (bg-slate-50)        */
+  --dk-surface: #131c2d; /* cards / panels        (bg-white)           */
+  --dk-surface-2: #1e293b; /* dropdowns, hover      (bg-slate-100)       */
+  --dk-surface-3: #2b3a52; /* raised chips          (bg-slate-200)       */
+  --dk-border: #273248; /* hairlines             (border-slate-100/200)*/
+  --dk-border-strong: #3a465f; /* inputs / dashed   (border-slate-300)   */
+  --dk-text-strong: #f1f5f9; /* headings            (text-slate-900)     */
+  --dk-text: #dbe2ec; /* body                  (text-slate-700)     */
+  --dk-text-soft: #b7c1d1; /* secondary             (text-slate-600)     */
+  --dk-text-muted: #93a1b7; /* labels                (text-slate-500)     */
+  --dk-text-faint: #7c8aa1; /* hints                 (text-slate-400)     */
+}
+
+[data-theme='dark'] .shadow-sm,
+[data-theme='dark'] .shadow-lg,
+[data-theme='dark'] .shadow-xl {
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+}
+
+[data-theme='dark'] body {
+  background-color: var(--dk-canvas);
+  color: var(--dk-text);
+}
+
+/* Luminous dark interface: ambient light stays subtle, so data remains the
+   focus while surfaces feel layered instead of flat. */
+[data-theme='dark'] .app-shell {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(760px 360px at 82% -8%, rgb(33 72 245 / 0.18), transparent 66%),
+    radial-gradient(620px 360px at -10% 45%, rgb(124 58 237 / 0.10), transparent 70%),
+    var(--dk-canvas);
+}
+[data-theme='dark'] .app-shell > header,
+[data-theme='dark'] .app-shell > div > header {
+  background-color: color-mix(in srgb, #0f172a 76%, transparent);
+  border-color: rgb(100 116 139 / 0.28);
+  box-shadow: 0 10px 30px rgb(2 6 23 / 0.2);
+}
+/* Keep the content geometry identical when the theme changes.  Theme rules
+   must only change appearance, never the width or positioning of the page. */
+.app-shell main {
+  max-width: 90rem;
+  margin-inline: auto;
+  width: 100%;
+}
+[data-theme='dark'] .app-shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.32;
+  background-image: linear-gradient(rgb(148 163 184 / 0.035) 1px, transparent 1px), linear-gradient(90deg, rgb(148 163 184 / 0.035) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: linear-gradient(to bottom, black, transparent 75%);
+}
+
+/* Surfaces */
+/* .luxury-modal is listed alongside .app-shell because Modal portals to <body>
+   and so sits outside the shell — without it, modal surfaces would stay bright
+   white in dark mode. */
+[data-theme='dark'] .app-shell .bg-white,
+[data-theme='dark'] .luxury-modal .bg-white {
+  /* No bright/solid card fill in dark mode: separation comes from a quiet
+     translucent surface, a hairline border, and breathing room. */
+  background: rgb(15 23 42 / 0.52);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* The brand mark ships as a dark blue logo baked onto its own white background.
+   In light mode that white simply melts into the white header, so the chip just
+   matches it (own class, not .bg-white, so the dark remap above can't darken it
+   and strand the logo).
+
+   In dark mode a white box would read as a sticker on the dashboard, so instead
+   the artwork itself is recoloured white: grayscale→invert turns the dark mark
+   light and its white backdrop black, and `screen` then drops that black out
+   entirely — leaving a white logo floating on the header with no plate. */
+.brand-logo-chip {
+  background: #fff;
+}
+
+[data-theme='dark'] .brand-logo-chip {
+  background: transparent;
+}
+
+/* The hover glow lives here rather than on the chip: a `filter` on the chip
+   would make it a stacking context, which isolates the blend below and would
+   paint the logo's black plate straight back in. */
+.brand-logo-chip img {
+  transition: filter 500ms ease-out, scale 500ms ease-out;
+}
+
+.group:hover .brand-logo-chip img {
+  filter: drop-shadow(0 0 14px var(--brand-glow-hover));
+}
+
+[data-theme='dark'] .brand-logo-chip img {
+  filter: grayscale(1) invert(1) brightness(1.9) contrast(1.05);
+  mix-blend-mode: screen;
+}
+
+[data-theme='dark'] .group:hover .brand-logo-chip img {
+  filter: grayscale(1) invert(1) brightness(1.9) contrast(1.05)
+    drop-shadow(0 0 14px rgb(255 255 255 / 0.5));
+}
+
+[data-theme='dark'] .app-shell .rounded-xl.border-slate-200.bg-white,
+[data-theme='dark'] .app-shell .rounded-2xl.border-slate-200.bg-white,
+[data-theme='dark'] .app-shell .rounded-3xl.border-slate-200.bg-white {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.028), 0 12px 30px rgb(0 0 0 / 0.14);
+  transition: transform 260ms cubic-bezier(.22, 1, .36, 1), border-color 260ms ease, box-shadow 260ms ease, background-color 260ms ease;
+}
+[data-theme='dark'] .app-shell .rounded-xl.border-slate-200.bg-white:hover,
+[data-theme='dark'] .app-shell .rounded-2xl.border-slate-200.bg-white:hover,
+[data-theme='dark'] .app-shell .rounded-3xl.border-slate-200.bg-white:hover {
+  border-color: color-mix(in srgb, var(--merchant-primary) 48%, var(--dk-border));
+  background: rgb(15 23 42 / 0.66);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .045), 0 0 24px color-mix(in srgb, var(--merchant-primary) 18%, transparent), 0 18px 38px rgb(0 0 0 / .2);
+  transform: translateY(-2px);
+}
+
+/* Consistent hierarchy for every reusable surface. */
+.page-enter > * {
+  animation: surface-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes surface-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+[data-theme='dark'] .bg-slate-50 {
+  background-color: var(--dk-canvas);
+}
+/* An opacity modifier compiles to its own class, so `.bg-slate-50` above never
+   reaches it and it kept its light value while the ink around it went light —
+   the unreadable expanded rows in Orders. Detail rows sit *inside* a card, so
+   they recess toward the canvas instead of lifting like a hover does. */
+[data-theme='dark'] .bg-slate-50\/60 {
+  background-color: color-mix(in srgb, var(--dk-canvas) 60%, transparent);
+}
+[data-theme='dark'] .bg-slate-100 {
+  background-color: var(--dk-surface-2);
+}
+[data-theme='dark'] .bg-slate-200 {
+  background-color: var(--dk-surface-3);
+}
+[data-theme='dark'] .bg-white\/80 {
+  background-color: color-mix(in srgb, var(--dk-surface) 80%, transparent);
+}
+
+/* Interactive surface states */
+[data-theme='dark'] .hover\:bg-slate-50:hover {
+  background-color: var(--dk-surface-2);
+}
+[data-theme='dark'] .hover\:bg-slate-100:hover {
+  background-color: var(--dk-surface-2);
+}
+[data-theme='dark'] .hover\:bg-slate-200:hover {
+  background-color: var(--dk-surface-3);
+}
+[data-theme='dark'] .focus\:bg-white:focus {
+  background-color: var(--dk-surface);
+}
+/* Matches hover: a clicked row keeps focus, so without this the row you just
+   expanded stayed light-on-light until focus moved elsewhere. */
+[data-theme='dark'] .focus\:bg-slate-50:focus {
+  background-color: var(--dk-surface-2);
+}
+
+/* Ink */
+[data-theme='dark'] .text-slate-900 {
+  color: var(--dk-text-strong);
+}
+[data-theme='dark'] .text-slate-700 {
+  color: var(--dk-text);
+}
+[data-theme='dark'] .text-slate-600 {
+  color: var(--dk-text-soft);
+}
+[data-theme='dark'] .text-slate-500 {
+  color: var(--dk-text-muted);
+}
+[data-theme='dark'] .text-slate-400 {
+  color: var(--dk-text-faint);
+}
+[data-theme='dark'] .placeholder\:text-slate-400::placeholder {
+  color: var(--dk-text-faint);
+}
+
+/* Borders / dividers / rings */
+[data-theme='dark'] .border-slate-100,
+[data-theme='dark'] .border-slate-200 {
+  border-color: var(--dk-border);
+}
+[data-theme='dark'] .border-slate-300 {
+  border-color: var(--dk-border-strong);
+}
+[data-theme='dark'] .divide-slate-100 > :not(:last-child),
+[data-theme='dark'] .divide-slate-200 > :not(:last-child) {
+  border-color: var(--dk-border);
+}
+[data-theme='dark'] .ring-slate-200 {
+  --tw-ring-color: var(--dk-border);
+}
+[data-theme='dark'] .ring-slate-300 {
+  --tw-ring-color: var(--dk-border-strong);
+}
+
+/* Brand accent tint (nav active state, stat icons, badges) */
+[data-theme='dark'] .bg-brand-50 {
+  background: linear-gradient(145deg, rgb(59 107 255 / 0.28), rgb(33 72 245 / 0.13));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 8px 20px rgb(33 72 245 / 0.14);
+}
+
+[data-theme='dark'] button:hover svg,
+[data-theme='dark'] a:hover svg {
+  filter: drop-shadow(0 0 7px rgb(142 181 255 / 0.7));
+}
+[data-theme='dark'] button:not(:disabled):hover svg {
+  transform: translateY(-1px) scale(1.06);
+}
+[data-theme='dark'] .bg-brand-50\/40 {
+  background-color: color-mix(in srgb, var(--color-brand-500) 8%, transparent);
+}
+[data-theme='dark'] .bg-brand-100 {
+  background-color: color-mix(in srgb, var(--color-brand-500) 24%, transparent);
+}
+[data-theme='dark'] .text-brand-600,
+[data-theme='dark'] .text-brand-700 {
+  color: var(--color-brand-300);
+}
+
+/* Status tints — translucent fills + light-300 ink so they read on dark */
+[data-theme='dark'] .bg-red-50 {
+  background-color: rgb(239 68 68 / 0.16);
+}
+[data-theme='dark'] .text-red-500,
+[data-theme='dark'] .text-red-600,
+[data-theme='dark'] .text-red-700 {
+  color: #fca5a5;
+}
+[data-theme='dark'] .bg-emerald-50,
+[data-theme='dark'] .bg-emerald-100 {
+  background-color: rgb(16 185 129 / 0.16);
+}
+[data-theme='dark'] .text-emerald-600,
+[data-theme='dark'] .text-emerald-700,
+[data-theme='dark'] .text-emerald-800 {
+  color: #6ee7b7;
+}
+[data-theme='dark'] .bg-amber-50,
+[data-theme='dark'] .bg-amber-100 {
+  background-color: rgb(245 158 11 / 0.16);
+}
+[data-theme='dark'] .text-amber-600,
+[data-theme='dark'] .text-amber-700,
+[data-theme='dark'] .text-amber-800 {
+  color: #fcd34d;
+}
+[data-theme='dark'] .bg-blue-50 {
+  background-color: rgb(59 130 246 / 0.16);
+}
+[data-theme='dark'] .text-blue-700 {
+  color: #93c5fd;
+}
+[data-theme='dark'] .bg-violet-100 {
+  background-color: rgb(139 92 246 / 0.16);
+}
+[data-theme='dark'] .text-violet-700 {
+  color: #c4b5fd;
+}
+[data-theme='dark'] .bg-teal-100 {
+  background-color: rgb(20 184 166 / 0.16);
+}
+[data-theme='dark'] .text-teal-700 {
+  color: #5eead4;
+}
+[data-theme='dark'] .bg-sky-100 {
+  background-color: rgb(14 165 233 / 0.16);
+}
+[data-theme='dark'] .text-sky-700 {
+  color: #7dd3fc;
+}
+[data-theme='dark'] .bg-rose-100 {
+  background-color: rgb(244 63 94 / 0.16);
+}
+[data-theme='dark'] .text-rose-700 {
+  color: #fda4af;
+}
+
+/* Scrollbars */
+[data-theme='dark'] * {
+  scrollbar-color: #334155 var(--dk-canvas);
+}
+[data-theme='dark'] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+[data-theme='dark'] ::-webkit-scrollbar-track {
+  background: var(--dk-canvas);
+}
+[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 6px;
+  border: 2px solid var(--dk-canvas);
+}
+
+/* Customer storefront — a dedicated, responsive dark restaurant experience. */
+.public-storefront {
+  --public-bg: #0c0c0e;
+  --public-surface: #17171a;
+  --public-border: #2b2b30;
+  --storefront-background: #0c0c0e;
+  --storefront-background-shadow: #17171a;
+  /* The two merchant-selected colors are not a flat fill: soft, oversized
+     radial layers make a subtle branded light/shadow around the storefront.
+     This keeps purple, blue, warm, etc. themes dimensional without reducing
+     card or text contrast. */
+  /* Bright, blurred pool at the upper-left + deeper pool at the lower-right.
+     These use the merchant's two selected colours, so a purple background gets
+     a purple glow/shadow and a blue background gets a blue glow/shadow. */
+  background:
+    radial-gradient(980px 720px at -12% 10%, color-mix(in srgb, var(--storefront-background) 72%, white), transparent 68%),
+    radial-gradient(980px 760px at 112% 94%, color-mix(in srgb, var(--storefront-background-shadow) 72%, black), transparent 70%),
+    radial-gradient(680px 480px at 52% 38%, color-mix(in srgb, var(--storefront-background) 88%, white), transparent 74%),
+    linear-gradient(140deg, var(--storefront-background), var(--storefront-background-shadow)) !important;
+  background-attachment: fixed;
+  box-shadow:
+    inset 0 82px 150px color-mix(in srgb, var(--storefront-background) 44%, white),
+    inset 0 -150px 190px color-mix(in srgb, var(--storefront-background-shadow) 46%, black) !important;
+  isolation: isolate;
+  position: relative;
+  color: #e8e8ec;
+}
+
+/* A separate blurred ambience layer makes the merchant colour feel like a
+   real soft shadow instead of a flat page fill.  It never receives clicks and
+   all storefront content is kept above it. */
+.public-storefront::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(42rem 34rem at 2% 18%, color-mix(in srgb, var(--storefront-background) 48%, white), transparent 70%),
+    radial-gradient(48rem 40rem at 96% 74%, color-mix(in srgb, var(--storefront-background-shadow) 72%, black), transparent 72%),
+    radial-gradient(30rem 24rem at 48% 52%, color-mix(in srgb, var(--storefront-background) 65%, white), transparent 74%);
+  filter: blur(38px) saturate(1.14);
+  opacity: .78;
+}
+
+.public-storefront > :not(.storefront-nav, .public-header, .public-category-nav) {
+  position: relative;
+  z-index: 1;
+}
+
+/* The header hosts the language/theme dropdowns. Those dropdowns are trapped
+   inside whatever stacking level the header itself sits at (nested z-index
+   only matters within the parent's stacking context) — so on short viewports
+   where the header and the floating nav are visible together, a header stuck
+   at z-index 1 would render its own open dropdown *underneath* the nav's
+   z-index 40. Keep the header above the floating nav so its dropdowns are
+   never clipped by it. */
+.public-storefront > .public-header {
+  position: relative;
+  z-index: 45;
+}
+
+/* Do not let the ambience-layer stacking rule turn the floating navigation
+   into a normal document element.  It must remain visible while scrolling. */
+.public-storefront > .storefront-nav {
+  position: fixed;
+  z-index: 40;
+}
+.public-storefront .public-header,
+.public-storefront .public-category-nav { background: rgb(18 18 20 / .94) !important; border-color: var(--public-border) !important; }
+.public-storefront .bg-white { background: linear-gradient(145deg, #1c1c20, #151517) !important; }
+.public-storefront .bg-slate-50 { background-color: var(--public-bg) !important; }
+.public-storefront .border-slate-200 { border-color: var(--public-border) !important; }
+.public-storefront .text-slate-900 { color: #f8fafc !important; }
+.public-storefront .text-slate-700 { color: #dcdce0 !important; }
+.public-storefront .text-slate-600 { color: #cfcfd4 !important; }
+.public-storefront .text-slate-500 { color: #a2a2a9 !important; }
+.public-storefront .text-slate-400 { color: #88888f !important; }
+/* Storefront surfaces inherit a soft shadow from the merchant-selected page
+   colours.  This gives a blue shop blue shadows, a purple shop purple shadows,
+   etc. rather than using one fixed green/orange glow. */
+.public-hours {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .08),
+    0 18px 42px color-mix(in srgb, var(--storefront-background-shadow) 34%, transparent);
+}
+.public-product-card {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .09),
+    0 12px 28px color-mix(in srgb, var(--storefront-background-shadow) 35%, transparent);
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+  will-change: transform, box-shadow;
+}
+.public-product-card:hover,
+.public-product-card:focus-within {
+  transform: translateY(-4px) scale(1.012);
+  border-color: color-mix(in srgb, var(--storefront-background) 48%, white) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .16),
+    0 12px 24px color-mix(in srgb, var(--storefront-background-shadow) 42%, transparent),
+    0 0 34px 5px color-mix(in srgb, var(--storefront-background) 52%, transparent);
+}
+/* Touch devices receive the same branded response while the customer's finger
+   is on the item. */
+.public-product-card:active {
+  transform: translateY(-1px) scale(.988);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .14),
+    0 8px 18px color-mix(in srgb, var(--storefront-background-shadow) 48%, transparent),
+    0 0 28px 4px color-mix(in srgb, var(--storefront-background) 58%, transparent);
+}
+.public-add-button:hover,
+.public-add-button:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--storefront-background) 55%, transparent);
+}
+.public-category-nav::-webkit-scrollbar { display: none; }
+.public-category-nav { scrollbar-width: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+.public-carousel { background: linear-gradient(135deg, #17263b, #0b1627); box-shadow: 0 18px 45px rgb(0 0 0 / .28); }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+/* Reverse of sheet-up: the bottom sheet slides back down when dismissed. */
+@keyframes sheet-down { from { transform: translateY(0); } to { transform: translateY(100%); } }
+/* Dropdown menus (account menu, etc.) ease down from their top edge. */
+@keyframes menu-pop { from { opacity: 0; transform: scale(.96) translateY(-4px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+/* Toast notifications drop in from the top edge. */
+@keyframes toast-pop { from { opacity: 0; transform: translateY(-12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.toast-pop { animation: toast-pop 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .toast-pop { animation: none; } }
+/* Bigger, theme-tinted fields — was a small white box with a hardcoded
+   WhatsApp-green focus ring (unrelated to the merchant's own colour, the
+   same class of bug fixed elsewhere in this file). Padding/font-size are up
+   a client-requested reference (bigger, clearer fields), and the focus ring
+   uses --merchant-primary so it's the merchant's actual colour.
+   The panel behind these fields (CheckoutModal, via themedPanelStyle) is now
+   itself a --storefront-background wash, so the fields can no longer use that
+   same wash at a similar strength or they visually merge into the panel —
+   kept deliberately much closer to solid white/black than the panel.
+   "Luxury" here specifically means an animation on pointer-hover, not just a
+   different resting look — a static (if bolder) style read as "still plain"
+   until the user pointed at a field and nothing moved. Fixed by switching the
+   transition to the same spring cubic-bezier used by .luxury-card's hover
+   (not a linear `ease`, which barely registers as motion) and giving hover
+   a clearly bigger, scaling lift plus the icon badge its own synced pop —
+   so simply pointing at a field now visibly animates it, before any click. */
+.checkout-input {
+  width: 100%;
+  border-radius: 1.15rem;
+  border: 1.5px solid color-mix(in srgb, var(--merchant-primary, #16a34a) 16%, color-mix(in srgb, var(--storefront-background-shadow, #cbd5e1) 28%, white));
+  background: linear-gradient(165deg, #fff, color-mix(in srgb, var(--storefront-background, #f1f5f9) 8%, white));
+  padding: 1rem 1.15rem;
+  font-size: 1rem;
+  color: #0f172a;
+  outline: none;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .9),
+    0 4px 10px -3px rgb(15 23 42 / .14),
+    0 16px 30px -16px color-mix(in srgb, var(--merchant-primary, #16a34a) 60%, transparent);
+  transition: border-color 320ms cubic-bezier(.22,1,.36,1), box-shadow 320ms cubic-bezier(.22,1,.36,1), background-color 320ms cubic-bezier(.22,1,.36,1), transform 320ms cubic-bezier(.22,1,.36,1);
+}
+/* Room for Field's icon badge (name/phone/address) without a separate variant. */
+.checkout-input--icon { padding-inline-start: 3.25rem; }
+.checkout-input::placeholder { color: #94a3b8; }
+.checkout-input:hover,
+.checkout-input:focus {
+  border-color: color-mix(in srgb, var(--merchant-primary, #16a34a) 55%, transparent);
+  transform: translateY(-3px) scale(1.012);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 1),
+    0 10px 20px -6px rgb(15 23 42 / .18),
+    0 22px 40px -14px color-mix(in srgb, var(--merchant-primary, #16a34a) 75%, transparent);
+}
+.checkout-input:focus {
+  border-color: var(--merchant-primary, #16a34a);
+  background: #fff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 1),
+    0 0 0 4px color-mix(in srgb, var(--merchant-primary, #16a34a) 20%, transparent),
+    0 22px 40px -14px color-mix(in srgb, var(--merchant-shadow, var(--merchant-primary, #16a34a)) 75%, transparent);
+}
+[data-theme='dark'] .checkout-input {
+  border-color: color-mix(in srgb, var(--merchant-primary, #16a34a) 30%, color-mix(in srgb, white 14%, var(--storefront-background, #0c0c0e)));
+  background: linear-gradient(165deg,
+    color-mix(in srgb, white 13%, var(--storefront-background, #0c0c0e)),
+    color-mix(in srgb, white 7%, var(--storefront-background, #0c0c0e)));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .08),
+    0 4px 12px -3px rgb(0 0 0 / .5),
+    0 16px 32px -16px color-mix(in srgb, var(--merchant-primary, #16a34a) 45%, transparent);
+  color: #f8fafc;
+}
+[data-theme='dark'] .checkout-input:hover,
+[data-theme='dark'] .checkout-input:focus {
+  border-color: color-mix(in srgb, var(--merchant-primary, #16a34a) 65%, transparent);
+  transform: translateY(-3px) scale(1.012);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .14),
+    0 10px 22px -6px rgb(0 0 0 / .55),
+    0 22px 42px -14px color-mix(in srgb, var(--merchant-primary, #16a34a) 60%, transparent);
+}
+[data-theme='dark'] .checkout-input:focus {
+  border-color: var(--merchant-primary, #16a34a);
+  background: color-mix(in srgb, white 16%, var(--storefront-background, #0c0c0e));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .16),
+    0 0 0 4px color-mix(in srgb, var(--merchant-primary, #16a34a) 28%, transparent),
+    0 22px 42px -14px color-mix(in srgb, var(--merchant-shadow, var(--merchant-primary, #16a34a)) 75%, transparent);
+}
+[data-theme='dark'] .checkout-input::placeholder { color: #8296b2; }
+
+/* The icon badge (Field, CheckoutModal) pops in sync with its input's hover
+   lift above — :has() so hovering/focusing the input itself (not just the
+   badge, which sits behind it via pointer-events:none) triggers the motion. */
+.checkout-input-wrap:has(.checkout-input:hover) .checkout-input-icon,
+.checkout-input-wrap:has(.checkout-input:focus) .checkout-input-icon {
+  transform: scale(1.1);
+  filter: brightness(1.08);
+}
+.checkout-input-icon {
+  transition: transform 320ms cubic-bezier(.22,1,.36,1), filter 320ms cubic-bezier(.22,1,.36,1);
+}
+
+/* The public menu uses the same theme selected for the rest of the app. */
+[data-theme='light'] .public-storefront { --storefront-background: #f8fafc; --storefront-background-shadow: #eef2f7; color: #0f172a; }
+[data-theme='light'] .public-storefront .public-header,
+[data-theme='light'] .public-storefront .public-category-nav { background: rgb(255 255 255 / .94) !important; border-color: #e2e8f0 !important; }
+[data-theme='light'] .public-storefront .bg-white { background: #fff !important; }
+[data-theme='light'] .public-storefront .bg-slate-50 { background-color: #f8fafc !important; }
+[data-theme='light'] .public-storefront .border-slate-200 { border-color: #e2e8f0 !important; }
+[data-theme='light'] .public-storefront .text-slate-900 { color: #0f172a !important; }
+[data-theme='light'] .public-storefront .text-slate-700 { color: #334155 !important; }
+[data-theme='light'] .public-storefront .text-slate-600 { color: #475569 !important; }
+[data-theme='light'] .public-storefront .text-slate-500 { color: #64748b !important; }
+[data-theme='light'] .public-storefront .text-slate-400 { color: #94a3b8 !important; }
+[data-theme='light'] .public-storefront .public-carousel { background: #e2e8f0; box-shadow: 0 18px 45px rgb(15 23 42 / .14); }
+
+/* Cart rows intentionally have no fill, preventing low-contrast selected states. */
+
+/* -------------------------------------------------------------------------
+   Luxury glass design system
+   ------------------------------------------------------------------------- */
+:root {
+  --luxury-gold: #d6a84f;
+  --luxury-gold-light: #f7df9a;
+  --luxury-mint: #64c6a1;
+  --luxury-ink: #1c1917;
+  font-family: Inter, "Plus Jakarta Sans", Cairo, Tajawal, system-ui, sans-serif;
+}
+
+body {
+  background: radial-gradient(1000px 560px at 90% -10%, rgb(214 168 79 / .16), transparent 65%), radial-gradient(720px 460px at 0% 55%, rgb(100 116 139 / .1), transparent 70%), linear-gradient(135deg, #fafaf9, #f4f4f5, #fafaf9);
+  color: var(--luxury-ink);
+}
+
+[data-theme='dark'] body {
+  background: radial-gradient(900px 540px at 90% -10%, rgb(214 168 79 / .14), transparent 64%), radial-gradient(780px 480px at 4% 70%, rgb(16 185 129 / .08), transparent 70%), linear-gradient(135deg, #020617, #0f172a 55%, #000);
+}
+
+.luxury-glass {
+  border: 1px solid rgb(255 255 255 / .48);
+  background: rgb(255 255 255 / .58);
+  box-shadow: 0 8px 32px rgb(15 23 42 / .12), inset 0 1px 0 rgb(255 255 255 / .65);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+[data-theme='dark'] .luxury-glass {
+  border-color: rgb(148 163 184 / .18);
+  background: rgb(15 23 42 / .46);
+  box-shadow: 0 8px 32px rgb(0 0 0 / .24), inset 0 1px 0 rgb(255 255 255 / .06);
+}
+
+.luxury-card {
+  border-radius: 1.5rem;
+  transition: transform 280ms cubic-bezier(.22,1,.36,1), box-shadow 280ms cubic-bezier(.22,1,.36,1), border-color 280ms ease;
+}
+.luxury-card:hover { transform: translateY(-4px) scale(1.012); box-shadow: 0 20px 48px rgb(15 23 42 / .16), 0 0 0 1px rgb(214 168 79 / .22); }
+[data-theme='dark'] .luxury-card:hover { box-shadow: 0 22px 52px rgb(0 0 0 / .35), 0 0 0 1px rgb(214 168 79 / .3); }
+
+.luxury-input {
+  border: 1px solid rgb(148 163 184 / .4) !important;
+  border-radius: 1rem !important;
+  background: rgb(255 255 255 / .65) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .58), 0 4px 14px rgb(15 23 42 / .045) !important;
+}
+.luxury-input:focus { border-color: rgb(214 168 79 / .9) !important; box-shadow: 0 0 0 4px rgb(214 168 79 / .18), inset 0 1px 0 rgb(255 255 255 / .7) !important; }
+[data-theme='dark'] .luxury-input { background: rgb(15 23 42 / .48) !important; border-color: rgb(148 163 184 / .28) !important; color: #f8fafc !important; }
+
+/* Modal form fields. MerchantEditModal, MerchantFormModal and ItemFormModal each
+   carried a byte-identical inputClass() — flat rounded-lg/bg-white with a
+   brand-blue focus ring, the pre-luxury style, which is why modal forms read as
+   dated beside the gold system. This speaks the login screen's language instead:
+   generous 1rem radius, a recessed well rather than a white slab, and the gold
+   focus lift. */
+.form-input {
+  width: 100%;
+  border: 1px solid rgb(148 163 184 / .34);
+  border-radius: 1rem;
+  /* A tinted well reads as "type here" better than a white card floating on a
+     white panel — the old fields were invisible against the modal surface. */
+  background: rgb(241 245 249 / .62);
+  padding: .8125rem 1rem;
+  font-size: .875rem;
+  color: #0f172a;
+  box-shadow: inset 0 1px 2px rgb(15 23 42 / .04);
+  transition: border-color 260ms ease, box-shadow 260ms ease, background-color 260ms ease;
+}
+.form-input::placeholder { color: #94a3b8; }
+.form-input:hover:not(:focus) { border-color: rgb(148 163 184 / .55); }
+.form-input:focus {
+  outline: none;
+  border-color: rgb(214 168 79 / .85);
+  /* Fill lifts to white on focus so the active field is unmistakable. */
+  background: #fff;
+  box-shadow: 0 0 0 4px rgb(214 168 79 / .16), 0 8px 22px rgb(15 23 42 / .07);
+}
+/* Error state outranks the gold focus ring: while a field is invalid, that is
+   the more urgent thing to signal. */
+.form-input.is-error { border-color: rgb(248 113 113 / .85); background: rgb(254 242 242 / .7); }
+.form-input.is-error:focus {
+  border-color: rgb(239 68 68 / .9);
+  box-shadow: 0 0 0 4px rgb(239 68 68 / .12);
+}
+/* Icon-prefixed fields (FormField's `icon` prop) need room for the glyph. */
+.form-field-has-icon .form-input { padding-inline-start: 2.75rem; }
+
+[data-theme='dark'] .form-input {
+  border-color: rgb(148 163 184 / .2);
+  background: rgb(2 6 23 / .45);
+  color: #f8fafc;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / .18);
+}
+[data-theme='dark'] .form-input:hover:not(:focus) { border-color: rgb(148 163 184 / .34); }
+[data-theme='dark'] .form-input:focus { background: rgb(2 6 23 / .7); }
+[data-theme='dark'] .form-input.is-error { background: rgb(69 10 10 / .28); border-color: rgb(248 113 113 / .7); }
+
+/* CheckoutModal's delivery-zone Select trigger: shares .form-input via
+   controlClass(), but needs the same theme-tinted, animated-on-hover look as
+   .checkout-input right above it in the form. Declared after .form-input (and
+   unlayered, same as it) so it wins on the shared properties without any
+   !important — see the .checkout-input comment for why this has to be a real
+   class rather than a Tailwind override (cascade-layer conflicts). */
+.checkout-zone-select {
+  border: 1.5px solid color-mix(in srgb, var(--merchant-primary, #16a34a) 16%, color-mix(in srgb, var(--storefront-background-shadow, #cbd5e1) 28%, white));
+  border-radius: 1.15rem;
+  background: linear-gradient(165deg, #fff, color-mix(in srgb, var(--storefront-background, #f1f5f9) 8%, white));
+  padding-block: 1rem;
+  font-size: 1rem;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .9),
+    0 4px 10px -3px rgb(15 23 42 / .14),
+    0 16px 30px -16px color-mix(in srgb, var(--merchant-primary, #16a34a) 60%, transparent);
+  transition: border-color 320ms cubic-bezier(.22,1,.36,1), box-shadow 320ms cubic-bezier(.22,1,.36,1), background-color 320ms cubic-bezier(.22,1,.36,1), transform 320ms cubic-bezier(.22,1,.36,1);
+}
+.checkout-zone-select:hover,
+.checkout-zone-select:focus {
+  border-color: color-mix(in srgb, var(--merchant-primary, #16a34a) 55%, transparent);
+  transform: translateY(-3px) scale(1.012);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 1),
+    0 10px 20px -6px rgb(15 23 42 / .18),
+    0 22px 40px -14px color-mix(in srgb, var(--merchant-primary, #16a34a) 75%, transparent);
+}
+[data-theme='dark'] .checkout-zone-select {
+  border-color: color-mix(in srgb, var(--merchant-primary, #16a34a) 30%, color-mix(in srgb, white 14%, var(--storefront-background, #0c0c0e)));
+  background: linear-gradient(165deg,
+    color-mix(in srgb, white 13%, var(--storefront-background, #0c0c0e)),
+    color-mix(in srgb, white 7%, var(--storefront-background, #0c0c0e)));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .08),
+    0 4px 12px -3px rgb(0 0 0 / .5),
+    0 16px 32px -16px color-mix(in srgb, var(--merchant-primary, #16a34a) 45%, transparent);
+  color: #f8fafc;
+}
+[data-theme='dark'] .checkout-zone-select:hover,
+[data-theme='dark'] .checkout-zone-select:focus {
+  border-color: color-mix(in srgb, var(--merchant-primary, #16a34a) 65%, transparent);
+  transform: translateY(-3px) scale(1.012);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .14),
+    0 10px 22px -6px rgb(0 0 0 / .55),
+    0 22px 42px -14px color-mix(in srgb, var(--merchant-primary, #16a34a) 60%, transparent);
+}
+
+/* The live order-total preview card (CheckoutModal) — same "point at it and
+   it visibly animates" treatment as .checkout-input/.checkout-zone-select,
+   applied to a whole card instead of a form control. */
+.checkout-summary-card {
+  transition: transform 320ms cubic-bezier(.22,1,.36,1), box-shadow 320ms cubic-bezier(.22,1,.36,1), border-color 320ms cubic-bezier(.22,1,.36,1);
+}
+.checkout-summary-card:hover {
+  transform: translateY(-3px) scale(1.012);
+  border-color: color-mix(in srgb, var(--merchant-primary, #16a34a) 45%, transparent);
+  box-shadow:
+    0 10px 20px -6px rgb(15 23 42 / .14),
+    0 22px 40px -14px color-mix(in srgb, var(--merchant-primary, #16a34a) 55%, transparent);
+}
+[data-theme='dark'] .checkout-summary-card:hover {
+  border-color: color-mix(in srgb, var(--merchant-primary, #16a34a) 55%, transparent);
+  box-shadow:
+    0 10px 22px -6px rgb(0 0 0 / .5),
+    0 22px 42px -14px color-mix(in srgb, var(--merchant-primary, #16a34a) 45%, transparent);
+}
+
+/* Storefront modals (Cart drawer, CheckoutModal) set their panel's own
+   background via panelStyle/themedPanelStyle (a merchant-theme gradient) —
+   but .modal-header/.modal-footer (below) paint their own opaque frosted
+   fill on top of it, which washed the theme colour back out to near-white.
+   Modal's panelClassName="storefront-modal" scopes this override to just
+   these two panels, leaving every other modal (Super Admin, merchant
+   dashboard) on the normal frosted look. */
+.storefront-modal .modal-header,
+.storefront-modal .modal-footer {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--merchant-primary) 16%, transparent);
+}
+[data-theme='dark'] .storefront-modal .modal-header,
+[data-theme='dark'] .storefront-modal .modal-footer {
+  border-color: color-mix(in srgb, var(--merchant-primary) 22%, transparent);
+}
+
+/* The close (X) button reads as bare slate-400 in Modal by default, which
+   all but disappears against the merchant's own gradient panel here — and a
+   plain white icon/chip (tried first) has the same problem in reverse on a
+   pale merchant colour (a light pink theme washes a white-on-white circle
+   out completely). Red is the one icon colour that reads on both a deep
+   dark-mode gradient and a pale light-mode one, and doubles as the
+   universally-understood "close" colour. The chip itself stays a neutral
+   frosted white/dark (not tinted red) so it doesn't compete with whatever
+   red-adjacent merchant colour might be in play. */
+.storefront-modal [data-modal-close] {
+  background: rgb(255 255 255 / .55);
+  border: 1px solid rgb(239 68 68 / .3);
+  color: #ef4444;
+  backdrop-filter: blur(10px) saturate(140%);
+  box-shadow: 0 4px 14px rgb(15 23 42 / .18), inset 0 1px 0 rgb(255 255 255 / .5);
+}
+.storefront-modal [data-modal-close]:hover {
+  background: rgb(255 255 255 / .75);
+  color: #dc2626;
+  box-shadow: 0 6px 18px rgb(15 23 42 / .2), inset 0 1px 0 rgb(255 255 255 / .6);
+}
+[data-theme='dark'] .storefront-modal [data-modal-close] {
+  background: rgb(15 23 42 / .5);
+  border-color: rgb(239 68 68 / .4);
+  color: #f87171;
+  box-shadow: 0 4px 14px rgb(0 0 0 / .3), inset 0 1px 0 rgb(255 255 255 / .08);
+}
+[data-theme='dark'] .storefront-modal [data-modal-close]:hover {
+  background: rgb(15 23 42 / .7);
+  color: #fca5a5;
+}
+
+/* CartPanel's item rows and "you may also like" cards. Transparent header/
+   footer (above) fixed the drawer's top/bottom strips, but the item cards
+   themselves were still an opaque .luxury-glass white blur covering nearly
+   the whole scrollable area — the actual reason the drawer still read as
+   "white, not purple" once the strips were fixed. A light wash of
+   --storefront-background (the same idiom as .public-product-card on the
+   menu itself) instead of solid white, so the purple carries all the way
+   through the drawer, not just its edges. Deliberately its own class instead
+   of reusing .luxury-card: that class's hover ring is gold — reserved for
+   admin login only, never the public storefront (see .checkout-input's
+   comment on why that boundary matters) — so this defines its own
+   merchant-coloured hover animation instead. */
+.cart-item-card {
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--storefront-background, #f1f5f9) 20%, white);
+  border: 1px solid color-mix(in srgb, var(--merchant-primary) 12%, transparent);
+  box-shadow: 0 2px 8px -2px rgb(15 23 42 / .08);
+  transition: transform 320ms cubic-bezier(.22,1,.36,1), box-shadow 320ms cubic-bezier(.22,1,.36,1), border-color 320ms cubic-bezier(.22,1,.36,1);
+}
+.cart-item-card:hover {
+  transform: translateY(-3px) scale(1.012);
+  border-color: color-mix(in srgb, var(--merchant-primary) 40%, transparent);
+  box-shadow:
+    0 10px 20px -6px rgb(15 23 42 / .14),
+    0 20px 36px -16px color-mix(in srgb, var(--merchant-primary) 55%, transparent);
+}
+[data-theme='dark'] .cart-item-card {
+  background: color-mix(in srgb, white 9%, var(--storefront-background, #0c0c0e));
+  border-color: color-mix(in srgb, var(--merchant-primary) 22%, transparent);
+  box-shadow: 0 2px 10px -2px rgb(0 0 0 / .4);
+}
+[data-theme='dark'] .cart-item-card:hover {
+  border-color: color-mix(in srgb, var(--merchant-primary) 50%, transparent);
+  box-shadow:
+    0 10px 22px -6px rgb(0 0 0 / .5),
+    0 20px 38px -16px color-mix(in srgb, var(--merchant-primary) 45%, transparent);
+}
+
+/* .luxury-glass/.luxury-card are the shared Super Admin/merchant-dashboard
+   card look — opaque white glass, gold hover ring (--luxury-gold is reserved
+   for the admin login screen, never the public storefront). Both classes get
+   reused as-is on public-storefront elements (the hours/reviews summary
+   buttons on the page itself, everything inside StorefrontInfoDrawer, and the
+   shared ReviewCard component when it renders inside that drawer) without
+   being able to change per context, so re-skin them here instead: a
+   theme-tinted wash instead of white, and a merchant-coloured hover glow
+   instead of gold. Scoped by ancestor (.public-storefront for anything still
+   inside it; .storefront-drawer for the portalled drawer, which renders
+   outside .public-storefront) so nothing here touches the Super Admin or
+   merchant dashboard's own cards. :not(.public-product-card) excludes the
+   menu's own product tiles, which already have their own more deliberately
+   tuned .public-storefront .public-product-card override below. */
+/* Matches PublicItemCard's fill exactly: a translucent white veil (not an
+   opaque color-mix-toward-white, which — same lesson learned there — reads
+   as a solid pastel block no matter how light) plus a delicate
+   merchant-tinted border, so the working-hours/reviews summary cards (on the
+   page, and inside their own drawers) look like the same family of card as
+   the menu items instead of a flat white one.
+   border-width/style are set here (not just border-color) because ReviewCard
+   — reused as-is from the merchant dashboard's own reviews page, so it can't
+   just get a `border` className added in JSX without also bordering it
+   there — otherwise has no border at all to colour. */
+.public-storefront .luxury-glass,
+.public-storefront .luxury-card:not(.public-product-card),
+.storefront-drawer .luxury-glass,
+.storefront-drawer .luxury-card {
+  background: rgb(255 255 255 / .35) !important;
+  backdrop-filter: none !important;
+  border-width: 1px !important;
+  border-style: solid !important;
+  border-color: color-mix(in srgb, var(--merchant-primary) 16%, transparent) !important;
+}
+.public-storefront .luxury-card:not(.public-product-card):hover,
+.storefront-drawer .luxury-card:hover {
+  box-shadow:
+    0 10px 20px -6px rgb(15 23 42 / .14),
+    0 20px 36px -16px color-mix(in srgb, var(--merchant-primary) 55%, transparent) !important;
+  border-color: color-mix(in srgb, var(--merchant-primary) 26%, transparent) !important;
+}
+[data-theme='dark'] .public-storefront .luxury-glass,
+[data-theme='dark'] .public-storefront .luxury-card:not(.public-product-card),
+[data-theme='dark'] .storefront-drawer .luxury-glass,
+[data-theme='dark'] .storefront-drawer .luxury-card {
+  background: rgb(15 23 42 / .3) !important;
+  border-color: color-mix(in srgb, var(--merchant-primary) 22%, transparent) !important;
+}
+[data-theme='dark'] .public-storefront .luxury-card:not(.public-product-card):hover,
+[data-theme='dark'] .storefront-drawer .luxury-card:hover {
+  box-shadow:
+    0 10px 22px -6px rgb(0 0 0 / .5),
+    0 20px 38px -16px color-mix(in srgb, var(--merchant-primary) 45%, transparent) !important;
+  border-color: color-mix(in srgb, var(--merchant-primary) 32%, transparent) !important;
+}
+
+/* Field label. Quieter and tighter than the old text-sm/slate-700: the value the
+   user typed should outweigh the label naming it. Mirrors .profile-label. */
+.form-label {
+  display: block;
+  margin-bottom: .5rem;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  color: #64748b;
+}
+[data-theme='dark'] .form-label { color: #94a3b8; }
+
+/* Modal chrome. Hairlines instead of the flat slate-200 rule, and a footer that
+   sits back from the content it follows. */
+.modal-header { border-bottom: 1px solid rgb(226 232 240 / .75); }
+.modal-footer { border-top: 1px solid rgb(226 232 240 / .75); background: rgb(248 250 252 / .55); }
+[data-theme='dark'] .modal-header { border-bottom-color: rgb(148 163 184 / .14); }
+[data-theme='dark'] .modal-footer {
+  border-top-color: rgb(148 163 184 / .14);
+  background: rgb(2 6 23 / .28);
+}
+
+.luxury-login {
+  /* Scoped accent override: the sign-in button + glow read these vars, so the
+     login page is blue (matching the brand + logo) without touching the global
+     default used elsewhere. */
+  --merchant-primary: #2563eb;
+  --merchant-shadow: #1d4ed8;
+  /* Light mode: a soft light canvas. Dark mode swaps to near-pure black below —
+     the blue platform logo and blue button stay the only colour in both. */
+  background: radial-gradient(620px 420px at 22% 15%, rgb(37 99 235 / .07), transparent 70%), radial-gradient(620px 440px at 85% 82%, rgb(15 23 42 / .05), transparent 70%), linear-gradient(135deg, #f8fafc, #eef1f6 55%, #f8fafc) !important;
+}
+[data-theme='dark'] .luxury-login {
+  background: radial-gradient(620px 420px at 22% 15%, rgb(255 255 255 / .045), transparent 70%), radial-gradient(620px 440px at 85% 82%, rgb(255 255 255 / .03), transparent 70%), linear-gradient(135deg, #000, #0a0a0d 55%, #000) !important;
+}
+.luxury-login-card { border: 1px solid rgb(15 23 42 / .08); background: rgb(255 255 255 / .82); box-shadow: 0 28px 80px rgb(15 23 42 / .12), inset 0 1px 0 rgb(255 255 255 / .9); backdrop-filter: blur(22px) saturate(150%); }
+[data-theme='dark'] .luxury-login-card { border-color: rgb(255 255 255 / .13); background: rgb(20 20 24 / .6); box-shadow: 0 28px 80px rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 255 255 / .07); }
+.luxury-login-brand { background: linear-gradient(135deg, #f7df9a, #b7791f 55%, #8a5b15); box-shadow: 0 14px 34px rgb(214 168 79 / .3); }
+.luxury-login-card .luxury-input { background: rgb(255 255 255 / .9) !important; border-color: rgb(15 23 42 / .12) !important; color: #0f172a !important; caret-color: #2563eb; }
+[data-theme='dark'] .luxury-login-card .luxury-input { background: rgb(10 10 12 / .8) !important; border-color: rgb(255 255 255 / .16) !important; color: #f8fafc !important; caret-color: #60a5fa; }
+.luxury-login-card .luxury-input::placeholder { color: #94a3b8 !important; opacity: 1; }
+.luxury-login-card .luxury-input:focus { border-color: rgb(37 99 235 / .85) !important; box-shadow: 0 0 0 4px rgb(37 99 235 / .2), 0 10px 28px rgb(0 0 0 / .22) !important; }
+/* Chrome paints autofilled credentials #e8f0fe through an internal UA style that
+   outranks any author `background`, !important included — so a saved login turned
+   these fields into pale slabs on the dark card. Autofill leaves box-shadow and
+   -webkit-text-fill-color alone, so an opaque inset shadow repaints the fill.
+   The absurd transition delay parks the UA's background animation off-screen. */
+.luxury-login-card .luxury-input:-webkit-autofill,
+.luxury-login-card .luxury-input:-webkit-autofill:hover,
+.luxury-login-card .luxury-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #0f172a !important;
+  caret-color: #2563eb;
+  transition: background-color 9999s ease-out 0s;
+}
+.luxury-login-card .luxury-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset, 0 0 0 4px rgb(37 99 235 / .2) !important;
+}
+[data-theme='dark'] .luxury-login-card .luxury-input:-webkit-autofill,
+[data-theme='dark'] .luxury-login-card .luxury-input:-webkit-autofill:hover,
+[data-theme='dark'] .luxury-login-card .luxury-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #0b0b0e inset !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  caret-color: #60a5fa;
+}
+[data-theme='dark'] .luxury-login-card .luxury-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #0b0b0e inset, 0 0 0 4px rgb(37 99 235 / .2) !important;
+}
+
+.luxury-modal { border: 1px solid rgb(255 255 255 / .45); background: rgb(255 255 255 / .72); box-shadow: 0 28px 80px rgb(15 23 42 / .2), inset 0 1px 0 rgb(255 255 255 / .72); backdrop-filter: blur(22px) saturate(150%); }
+[data-theme='dark'] .luxury-modal { border-color: rgb(148 163 184 / .2); background: rgb(15 23 42 / .68); box-shadow: 0 28px 80px rgb(0 0 0 / .42), inset 0 1px 0 rgb(255 255 255 / .07); }
+
+.luxury-pill-active { background: linear-gradient(135deg, rgb(214 168 79 / .24), rgb(214 168 79 / .09)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2), 0 6px 16px rgb(214 168 79 / .1); }
+
+/* Reusable button glow. Apply `btn-glow` plus a color modifier to raw buttons. */
+.btn-glow { transition: transform 300ms cubic-bezier(.22,1,.36,1), box-shadow 300ms ease, filter 300ms ease; }
+.btn-glow:hover { transform: translateY(-2px); }
+.btn-glow:active { transform: translateY(0) scale(.95); }
+.btn-glow-gold { box-shadow: 0 0 15px rgb(245 158 11 / .25), 0 6px 20px rgb(245 158 11 / .18); }
+.btn-glow-gold:hover { box-shadow: 0 0 28px rgb(245 158 11 / .48), 0 12px 30px rgb(234 88 12 / .28); }
+.btn-glow-emerald { box-shadow: 0 0 15px rgb(16 185 129 / .24), 0 6px 20px rgb(16 185 129 / .16); }
+.btn-glow-emerald:hover { box-shadow: 0 0 28px rgb(16 185 129 / .48), 0 12px 30px rgb(16 185 129 / .25); }
+.btn-glow-neutral { box-shadow: 0 0 12px rgb(148 163 184 / .13), inset 0 1px 0 rgb(255 255 255 / .13); }
+.btn-glow-neutral:hover { box-shadow: 0 0 22px rgb(214 168 79 / .19), inset 0 1px 0 rgb(255 255 255 / .2); }
+.btn-glow-danger { box-shadow: 0 0 15px rgb(239 68 68 / .22); }
+.btn-glow-danger:hover { box-shadow: 0 0 26px rgb(239 68 68 / .42); }
+.btn-glow-custom { box-shadow: 0 0 15px color-mix(in srgb, var(--merchant-primary) 32%, transparent), 0 6px 20px color-mix(in srgb, var(--merchant-shadow) 20%, transparent); }
+.btn-glow-custom:hover { box-shadow: 0 0 29px color-mix(in srgb, var(--merchant-primary) 55%, transparent), 0 12px 30px color-mix(in srgb, var(--merchant-shadow) 32%, transparent); }
+.merchant-primary { background: linear-gradient(135deg, var(--merchant-primary), var(--merchant-shadow)); color: white; }
+.merchant-primary:hover { filter: brightness(1.08) saturate(1.06); }
+/* Storefront accent helpers — driven by the merchant's chosen brand colour.
+   PublicMenu sets --merchant-primary/-shadow per storefront (from the profile,
+   green fallback), so these paint every action button / price in that colour
+   and work identically in light and dark. Used on the public menu only. */
+/* Gradient, not a flat fill — the merchant's colour picker (ThemeCustomization)
+   previews primary+shadow as a "linear-gradient(135deg, primary, shadow)"
+   swatch, so a flat single-colour button made the shadow pick look like it did
+   nothing on the real storefront (Menu button, "+" quick-add, "Available"
+   badge all use this class). background-color is a solid fallback for a
+   browser that can't paint the gradient. */
+.accent-surface {
+  background-color: var(--merchant-primary);
+  background-image: linear-gradient(135deg, var(--merchant-primary), var(--merchant-shadow));
+  color: #fff;
+}
+.accent-surface:hover { filter: brightness(1.08); }
+/* A dark merchant accent (e.g. near-black) vanishes on a dark surface, so in
+   dark mode lift the accent-surface toward white — it keeps the brand hue but
+   becomes a visibly distinct button — plus a faint border for a crisp edge. */
+[data-theme='dark'] .accent-surface {
+  background-color: color-mix(in srgb, var(--merchant-primary) 62%, white);
+  background-image: linear-gradient(135deg,
+    color-mix(in srgb, var(--merchant-primary) 62%, white),
+    color-mix(in srgb, var(--merchant-shadow) 62%, white));
+  border: 1px solid rgb(255 255 255 / .16);
+}
+.accent-text { color: var(--merchant-primary); }
+/* On a dark surface a dark merchant accent (e.g. near-black) becomes unreadable,
+   so lift the accent text toward white — it keeps the brand hue but gains the
+   contrast dark mode needs. */
+[data-theme='dark'] .accent-text { color: color-mix(in srgb, var(--merchant-primary) 60%, white); }
+/* Price text — a merchant-controlled colour independent of --merchant-primary
+   (product cards, cart, checkout totals). Falls back to the accent colour via
+   the CSS variable fallback itself when the merchant hasn't set one, rather
+   than needing JS to resolve which value to use. Same dark-mode lift as
+   .accent-text and for the same reason: an arbitrary (possibly near-black)
+   picked colour needs lifting toward white to stay legible on a dark surface. */
+.price-text { color: var(--price-color, var(--merchant-primary)); }
+[data-theme='dark'] .price-text { color: color-mix(in srgb, var(--price-color, var(--merchant-primary)) 60%, white); }
+.accent-border { border-color: var(--merchant-primary); }
+.accent-tint { background-color: color-mix(in srgb, var(--merchant-primary) 15%, transparent); }
+.accent-control { accent-color: var(--merchant-primary); }
+/* Merchant-only aliases: existing Tailwind brand utilities automatically use
+   the saved brand without affecting Super Admin or public storefront pages. */
+[data-merchant-brand] .bg-brand-600 { background-color: var(--primary-color) !important; }
+[data-merchant-brand] .text-brand-600 { color: var(--primary-color) !important; }
+[data-merchant-brand] .border-brand-600 { border-color: var(--primary-color) !important; }
+[data-merchant-brand] .ring-brand-600 { --tw-ring-color: var(--primary-color) !important; }
+.dashboard-glow-card {
+  transition: border-color 300ms ease, box-shadow 300ms ease;
+}
+.dashboard-glow-card:hover {
+  /* One quiet accent shadow for every animated dashboard section. The chosen
+     brand color is intentionally mixed with transparency, never used raw. */
+  border-color: color-mix(in srgb, var(--merchant-primary) 32%, var(--dk-border));
+  box-shadow: 0 12px 30px rgb(0 0 0 / .16), 0 0 18px color-mix(in srgb, var(--merchant-primary) 12%, transparent);
+}
+
+/* Reference form primitives used by Merchant Profile and available to all
+   future settings screens. */
+.profile-glass {
+  border: 1px solid rgb(255 255 255 / .5);
+  border-radius: 1.5rem;
+  background: rgb(255 255 255 / .52);
+  box-shadow: 0 8px 32px rgb(15 23 42 / .12), inset 0 1px 0 rgb(255 255 255 / .7);
+  backdrop-filter: blur(16px);
+}
+.profile-input {
+  border: 1px solid rgb(148 163 184 / .46);
+  border-radius: .75rem;
+  background: rgb(255 255 255 / .72);
+  color: #0f172a;
+  transition: border-color 300ms ease, box-shadow 300ms ease, background-color 300ms ease;
+}
+.profile-input:focus {
+  border-color: rgb(245 158 11 / .5);
+  box-shadow: 0 0 0 4px rgb(245 158 11 / .1), 0 8px 20px rgb(15 23 42 / .1);
+  background: rgb(255 255 255 / .92);
+}
+.profile-label {
+  display: block;
+  margin-bottom: .5rem;
+  color: #94a3b8;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .045em;
+}
+[data-theme='dark'] .profile-glass {
+  border-color: rgb(255 255 255 / .12);
+  background: rgb(15 23 42 / .42);
+  box-shadow: 0 8px 32px rgb(0 0 0 / .24), inset 0 1px 0 rgb(255 255 255 / .06);
+}
+[data-theme='dark'] .profile-input {
+  border-color: rgb(30 41 59 / .95);
+  background: rgb(2 6 23 / .5);
+  color: #f8fafc;
+}
+[data-theme='dark'] .profile-input:focus {
+  background: rgb(2 6 23 / .68);
+  box-shadow: 0 0 0 4px rgb(245 158 11 / .1), 0 8px 20px rgb(0 0 0 / .16);
+}
+
+/* -------------------------------------------------------------------------
+   Public storefront: coloured depth and interactive product glow.
+   This intentionally lives after .luxury-card, whose generic hover shadow
+   previously replaced the merchant-colour shadow on product tiles.
+   ------------------------------------------------------------------------- */
+.public-storefront::before {
+  background:
+    radial-gradient(46rem 38rem at -8% 8%, color-mix(in srgb, var(--storefront-background) 34%, white), transparent 68%),
+    radial-gradient(52rem 44rem at 108% 92%, color-mix(in srgb, var(--storefront-background-shadow) 62%, black), transparent 70%),
+    radial-gradient(34rem 28rem at 50% 44%, color-mix(in srgb, var(--storefront-background) 52%, white), transparent 76%) !important;
+  filter: blur(48px) saturate(1.22);
+  opacity: .96;
+}
+
+/* Dark mode intentionally skips the merchant-colour glow altogether — a flat
+   black canvas, not a coloured bloom. (Merchant background customization is a
+   light-mode-only feature — see the <html>-level effect in PublicMenu.jsx —
+   so in dark mode `--storefront-background` is always the near-black default,
+   and mixing near-black with white for the "glow" produced visible grey
+   blotches instead of a flat black page.) */
+[data-theme='dark'] .public-storefront {
+  background: var(--storefront-background) !important;
+  box-shadow: none !important;
+}
+[data-theme='dark'] .public-storefront::before {
+  background: none !important;
+  opacity: 0 !important;
+}
+
+/* Shadows: cut down from an earlier, fairly saturated colour glow (50%+
+   mixes) so they read as a normal soft elevation shadow with just a hint of
+   the merchant's colour, not a purple halo competing with the card's own
+   fill.
+   Border-color: a delicate merchant-tinted line — dialled back further now
+   that the fill (PublicItemCard) is a light translucent white rather than a
+   colour tint, so the border alone carries the "this is the merchant's
+   colour" signal instead of fighting a busier fill for attention. */
+.public-storefront .public-product-card {
+  border-color: color-mix(in srgb, var(--merchant-primary) 16%, transparent) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .16),
+    0 10px 22px rgb(15 23 42 / .1),
+    0 2px 6px color-mix(in srgb, var(--storefront-background) 16%, transparent) !important;
+}
+
+.public-storefront .public-product-card:hover,
+.public-storefront .public-product-card:focus-within {
+  transform: translateY(-6px) scale(1.018);
+  border-color: color-mix(in srgb, var(--merchant-primary) 26%, transparent) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .23),
+    0 14px 28px rgb(15 23 42 / .14),
+    0 0 22px 3px color-mix(in srgb, var(--storefront-background) 28%, transparent) !important;
+}
+
+.public-storefront .public-product-card:active {
+  transform: translateY(-2px) scale(.985);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .2),
+    0 8px 18px rgb(15 23 42 / .12),
+    0 0 18px 2px color-mix(in srgb, var(--storefront-background) 32%, transparent) !important;
+}
+
+/* The public header, search area, and category bar are part of the merchant's
+   storefront canvas too.  Keep them in the selected colour rather than the
+   framework's default white surface. */
+.public-storefront .public-header,
+.public-storefront .public-category-nav,
+.public-storefront .public-search-panel {
+  /* Solid fallback first: even a browser that cannot evaluate color-mix keeps
+     these major surfaces in the merchant's selected background colour. */
+  background-color: var(--storefront-background) !important;
+  background-image: linear-gradient(135deg, var(--storefront-background), var(--storefront-background-shadow)) !important;
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--storefront-background) 82%, white),
+      color-mix(in srgb, var(--storefront-background-shadow) 84%, white)) !important;
+  border-color: color-mix(in srgb, var(--storefront-background-shadow) 52%, white) !important;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--storefront-background-shadow) 34%, transparent) !important;
+}
+
+.public-storefront .public-hours {
+  background: color-mix(in srgb, var(--storefront-background) 26%, white) !important;
+  border-color: color-mix(in srgb, var(--storefront-background-shadow) 40%, white) !important;
+}
+
+/* Tailwind's bg-white/bg-white\/90 utilities are present on parts of the
+   header and category controls.  Override them explicitly so no white strip
+   can reappear in a branded storefront. */
+.public-storefront .public-header.bg-white,
+.public-storefront .public-search-panel.bg-white,
+.public-storefront .public-category-nav {
+  background-color: var(--storefront-background) !important;
+  background-image: linear-gradient(135deg, var(--storefront-background), var(--storefront-background-shadow)) !important;
+}
+
+/* Used to force every header/nav <button> (search, theme, language, category
+   pills) into a themed background box. That's since been superseded by
+   deliberate per-component styling — the search/theme/language triggers are
+   meant to be bare icons with no box at all (tone="bare"), and CategoryBar's
+   pills set their own accent-derived border/wash directly in JSX — so this
+   blanket !important rule was silently reintroducing boxes the components
+   themselves had already removed. Left removed rather than re-scoped: there
+   are no other buttons in the header/nav left for it to apply to. */
+
+/* Light mode: 38/45% was a closer match than the original 14/18%, but still
+   visibly lighter than the page's own background right behind/below it —
+   this rule dilutes with white, while .public-storefront's own background
+   uses --storefront-background(-shadow) at full strength. A tinted
+   approximation can never truly match a differently-diluted version of the
+   same colour, so this now goes fully transparent instead of filling with
+   any colour of its own: the header/nav/search-panel show the page's actual
+   background straight through, which is the only way to guarantee an exact
+   match rather than a closer-but-still-off one. Text/icon contrast is
+   whatever the page itself already needs to support (business name etc. no
+   longer have their own backdrop, only the one every other element already
+   relies on). */
+[data-theme='light'] .public-storefront .public-header,
+[data-theme='light'] .public-storefront .public-category-nav,
+[data-theme='light'] .public-storefront .public-search-panel {
+  background: transparent !important;
+  border-color: color-mix(in srgb, var(--storefront-background-shadow) 35%, white) !important;
+}
+/* The light-mode equivalent of the same forced button-box rule was removed
+   above for the same reason: search/theme/language are meant to be bare, and
+   CategoryBar's pills style their own border/wash in JSX. */
+
+/* =========================================================================
+   Storefront themes — "royal" and "modern" (the classic design is everything
+   above). Chosen by the merchant (profile → storefront design) and applied as
+   .sf-theme-<key> on .public-storefront by PublicMenu. Every colour a theme
+   uses is either its own neutral (per light/dark) or the merchant's accent
+   (--merchant-primary / --merchant-shadow), so a theme always wears the
+   store's brand.
+
+   The `html` prefix on the root rules is for specificity only: the classic
+   rules above paint .public-storefront with !important, per theme mode.
+   ========================================================================= */
+
+/* Shared by both themes ---------------------------------------------------- */
+/* The theme header hosts the language/theme dropdowns — above the floating
+   nav, like the classic header (see .public-storefront > .public-header). */
+.public-storefront > .sf-header {
+  position: relative;
+  z-index: 45;
+}
+/* Pinned while browsing. Must out-rank the rule above that makes every direct
+   child position:relative (it would silently un-stick it). */
+.public-storefront > .sf-category-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.sf-open-status.is-open .sf-open-dot {
+  background: #22c55e;
+  box-shadow: 0 0 0 0 rgb(34 197 94 / .55);
+  animation: sf-pulse 2.2s ease-out infinite;
+}
+.sf-open-status.is-closed .sf-open-dot { background: #ef4444; }
+@keyframes sf-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(34 197 94 / .55); }
+  70%, 100% { box-shadow: 0 0 0 7px rgb(34 197 94 / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-open-status.is-open .sf-open-dot { animation: none; }
+}
+.sf-tool.is-active { color: var(--merchant-primary); }
+
+/* Royal --------------------------------------------------------------------
+   A fine-dining menu card. Dark by default, ivory in light mode. */
+html .public-storefront.sf-theme-royal {
+  --r-bg: #0e0c09;
+  --r-surface: #17140f;
+  --r-ink: #f4ecdc;
+  --r-muted: #a99f8c;
+  --r-line: color-mix(in srgb, var(--merchant-primary) 55%, #3b3326);
+  --r-line-soft: color-mix(in srgb, var(--merchant-primary) 18%, #2a241a);
+  --r-display: 'Amiri', 'Cairo', Georgia, serif;
+  background:
+    radial-gradient(1100px 520px at 50% -8%, color-mix(in srgb, var(--merchant-primary) 16%, transparent), transparent 70%),
+    radial-gradient(900px 600px at 50% 110%, color-mix(in srgb, var(--merchant-shadow) 10%, transparent), transparent 70%),
+    var(--r-bg) !important;
+  background-attachment: fixed !important;
+  box-shadow: none !important;
+  color: var(--r-ink);
+}
+html[data-theme='light'] .public-storefront.sf-theme-royal {
+  --r-bg: #f8f4ea;
+  --r-surface: #fffdf7;
+  --r-ink: #221c12;
+  --r-muted: #7b715f;
+  --r-line: color-mix(in srgb, var(--merchant-primary) 45%, #d8ccb4);
+  --r-line-soft: color-mix(in srgb, var(--merchant-primary) 14%, #e7dcc6);
+}
+.public-storefront.sf-theme-royal::before,
+.public-storefront.sf-theme-modern::before { display: none !important; }
+
+.sf-theme-royal .sf-royal-display { font-family: var(--r-display); }
+.sf-theme-royal .sf-royal-muted,
+.sf-theme-royal .sf-royal-desc,
+.sf-theme-royal .sf-royal-status { color: var(--r-muted); }
+.sf-theme-royal .sf-royal-accent,
+.sf-theme-royal .sf-royal-kicker { color: var(--merchant-primary); }
+html[data-theme='dark'] .sf-theme-royal .sf-royal-accent,
+html[data-theme='dark'] .sf-theme-royal .sf-royal-kicker { color: color-mix(in srgb, var(--merchant-primary) 70%, white); }
+.sf-theme-royal .sf-royal-title,
+.sf-theme-royal .sf-royal-section-title,
+.sf-theme-royal .sf-royal-item-name { color: var(--r-ink); }
+.sf-theme-royal .sf-royal-link { transition: color .2s ease; }
+.sf-theme-royal .sf-royal-link:hover { color: var(--merchant-primary); }
+.sf-theme-royal .sf-royal-desc:hover { color: var(--r-ink); }
+
+.sf-royal-header { border-bottom: 1px solid var(--r-line-soft); }
+.sf-royal-glow {
+  background:
+    radial-gradient(520px 260px at 50% 38%, color-mix(in srgb, var(--merchant-primary) 22%, transparent), transparent 70%);
+}
+.sf-royal-crest {
+  background: conic-gradient(from 210deg,
+    var(--merchant-primary),
+    color-mix(in srgb, var(--merchant-primary) 45%, white),
+    var(--merchant-shadow),
+    color-mix(in srgb, var(--merchant-primary) 45%, white),
+    var(--merchant-primary));
+  box-shadow:
+    0 0 0 7px var(--r-bg),
+    0 0 0 8px var(--r-line),
+    0 24px 50px -18px color-mix(in srgb, var(--merchant-primary) 70%, transparent);
+}
+.sf-royal-crest-inner { background: #fff; color: var(--merchant-primary); }
+.sf-royal-rule { background: var(--r-line); }
+.sf-royal-diamond { background: var(--merchant-primary); }
+
+/* Sticky tab bar */
+.sf-royal-nav {
+  /* Solid, not translucent: the menu scrolls underneath it, and a see-through
+     bar let the dish names show through the tabs. */
+  background: var(--r-bg);
+  border-bottom: 1px solid var(--r-line-soft);
+  box-shadow: 0 12px 24px -20px rgb(0 0 0 / .6);
+}
+.sf-royal-tab { color: var(--r-muted); transition: color .25s ease; }
+.sf-royal-tab:hover,
+.sf-royal-tab.is-active { color: var(--r-ink); }
+.sf-royal-tab-mark {
+  background: var(--merchant-primary);
+  transform: scaleX(0);
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1);
+}
+.sf-royal-tab.is-active .sf-royal-tab-mark { transform: scaleX(1); }
+
+/* Menu list */
+.sf-royal-item { border-bottom: 1px solid var(--r-line-soft); }
+.sf-royal-leader { border-bottom: 2px dotted color-mix(in srgb, var(--merchant-primary) 45%, transparent); }
+.sf-royal-thumb {
+  box-shadow: 0 0 0 1px var(--r-line-soft), 0 14px 26px -14px rgb(0 0 0 / .55);
+}
+.sf-royal-discount { background: var(--merchant-primary); color: #fff; }
+.sf-royal-badge {
+  background: color-mix(in srgb, var(--merchant-primary) 14%, transparent);
+  color: var(--r-ink);
+}
+.sf-royal-add {
+  color: var(--merchant-primary);
+  border: 1.5px solid color-mix(in srgb, var(--merchant-primary) 70%, transparent);
+  transition: background-color .25s ease, color .25s ease, transform .2s ease;
+}
+html[data-theme='dark'] .sf-royal-add { color: color-mix(in srgb, var(--merchant-primary) 70%, white); }
+.sf-royal-add:hover {
+  background: var(--merchant-primary);
+  color: #fff !important;
+}
+.sf-royal-item.is-blocked .sf-royal-item-name { opacity: .6; }
+
+/* Shared storefront pieces, dressed for royal */
+.public-storefront.sf-theme-royal .luxury-glass,
+.public-storefront.sf-theme-royal .luxury-card:not(.public-product-card) {
+  background: var(--r-surface) !important;
+  border-color: var(--r-line-soft) !important;
+}
+.public-storefront.sf-theme-royal .public-carousel { border-color: var(--r-line) !important; }
+/* The carousel is edge to edge in classic; the themes frame it like a card. */
+.public-storefront.sf-theme-royal .public-carousel,
+.public-storefront.sf-theme-modern .public-carousel {
+  width: calc(100% - 2rem);
+  margin-top: 1.5rem;
+}
+.public-storefront.sf-theme-royal .storefront-nav nav {
+  background: color-mix(in srgb, var(--r-surface) 92%, transparent) !important;
+  border-color: var(--r-line) !important;
+  backdrop-filter: blur(12px);
+}
+
+/* Modern -------------------------------------------------------------------
+   A delivery app, in light or dark. */
+html .public-storefront.sf-theme-modern {
+  --m-bg: #0f1014;
+  --m-surface: #181a20;
+  --m-surface-2: #22252d;
+  --m-ink: #f5f6f8;
+  --m-muted: #9aa0ab;
+  --m-border: rgb(255 255 255 / .07);
+  background: var(--m-bg) !important;
+  box-shadow: none !important;
+  color: var(--m-ink);
+}
+html[data-theme='light'] .public-storefront.sf-theme-modern {
+  --m-bg: #f3f4f8;
+  --m-surface: #ffffff;
+  --m-surface-2: #eef0f5;
+  --m-ink: #12141a;
+  --m-muted: #6b7180;
+  --m-border: rgb(15 20 30 / .07);
+}
+.sf-theme-modern .sf-modern-ink { color: var(--m-ink); }
+.sf-theme-modern .sf-modern-muted { color: var(--m-muted); }
+.sf-theme-modern .sf-modern-accent { color: var(--merchant-primary); }
+html[data-theme='dark'] .sf-theme-modern .sf-modern-accent { color: color-mix(in srgb, var(--merchant-primary) 65%, white); }
+
+.sf-modern-cover-art {
+  background:
+    radial-gradient(rgb(255 255 255 / .16) 1.3px, transparent 1.5px) 0 0 / 18px 18px,
+    radial-gradient(420px 220px at 85% 0%, rgb(255 255 255 / .28), transparent 70%),
+    radial-gradient(360px 240px at 0% 100%, color-mix(in srgb, var(--merchant-shadow) 80%, black), transparent 70%),
+    linear-gradient(135deg, var(--merchant-primary), var(--merchant-shadow));
+}
+/* Tools sit on the coloured cover: white icons on a smoked-glass capsule.
+   Only the triggers — the language menu that opens from one stays as it is. */
+.sf-modern-tools {
+  background: rgb(0 0 0 / .22);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+/* html[data-theme] out-ranks the per-mode .text-slate-500 overrides above,
+   which ThemeToggle / LanguageSwitcher carry. */
+html[data-theme] .public-storefront .sf-modern-tools > button,
+html[data-theme] .public-storefront .sf-modern-tools > div > button { color: #fff !important; }
+
+.sf-modern-card {
+  background: var(--m-surface);
+  border: 1px solid var(--m-border);
+  box-shadow: 0 24px 60px -28px rgb(0 0 0 / .45);
+}
+.sf-modern-logo {
+  background: linear-gradient(135deg, var(--merchant-primary), var(--merchant-shadow));
+  border: 4px solid var(--m-surface);
+  box-shadow: 0 14px 30px -12px rgb(0 0 0 / .45);
+}
+.sf-modern-logo img { background: #fff; }
+.sf-modern-chip { background: var(--m-surface-2); color: var(--m-ink); }
+.sf-modern-chip-link { transition: color .2s ease, background-color .2s ease; }
+.sf-modern-chip-link:hover { color: var(--merchant-primary); }
+.sf-modern-chip.sf-open-status.is-open { background: rgb(34 197 94 / .13); color: #15803d; }
+.sf-modern-chip.sf-open-status.is-closed { background: rgb(239 68 68 / .12); color: #dc2626; }
+html[data-theme='dark'] .sf-modern-chip.sf-open-status.is-open { color: #4ade80; }
+html[data-theme='dark'] .sf-modern-chip.sf-open-status.is-closed { color: #f87171; }
+.sf-modern-star { color: #f59e0b; }
+.sf-modern-divider { border-color: var(--m-border); }
+
+/* Sticky category bubbles */
+.sf-modern-nav {
+  /* Solid for the same reason as .sf-royal-nav. */
+  background: var(--m-bg);
+  box-shadow: 0 12px 24px -20px rgb(0 0 0 / .45);
+}
+.sf-modern-ring { background: color-mix(in srgb, var(--m-muted) 30%, transparent); }
+.sf-modern-bubble.is-active .sf-modern-ring {
+  background: conic-gradient(from 200deg, var(--merchant-primary), var(--merchant-shadow), color-mix(in srgb, var(--merchant-primary) 50%, white), var(--merchant-primary));
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--merchant-primary) 80%, transparent);
+}
+.sf-modern-bubble-img {
+  background: var(--m-surface-2);
+  border: 2.5px solid var(--m-bg);
+  color: var(--m-muted);
+}
+.sf-modern-bubble-name { color: var(--m-muted); transition: color .2s ease; }
+.sf-modern-bubble.is-active .sf-modern-bubble-name { color: var(--m-ink); }
+
+/* Product cards */
+.sf-modern-count {
+  background: color-mix(in srgb, var(--merchant-primary) 14%, transparent);
+  color: var(--merchant-primary);
+}
+html[data-theme='dark'] .sf-modern-count { color: color-mix(in srgb, var(--merchant-primary) 65%, white); }
+.sf-modern-item {
+  background: var(--m-surface);
+  border: 1px solid var(--m-border);
+  box-shadow: 0 12px 30px -20px rgb(0 0 0 / .45);
+  transition: transform .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease;
+}
+.sf-modern-item:hover,
+.sf-modern-item:focus-within {
+  transform: translateY(-4px);
+  box-shadow:
+    0 22px 40px -22px rgb(0 0 0 / .5),
+    0 18px 40px -26px color-mix(in srgb, var(--merchant-primary) 80%, transparent);
+}
+.sf-modern-item:active { transform: scale(.985); }
+.sf-modern-photo { background: var(--m-surface-2); }
+.sf-modern-placeholder {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--merchant-primary) 22%, var(--m-surface-2)), var(--m-surface-2));
+  color: var(--merchant-primary);
+}
+.sf-modern-price { background: rgb(255 255 255 / .92); }
+html[data-theme='dark'] .sf-modern-price { background: rgb(15 16 20 / .78); }
+.sf-modern-discount { background: #ef4444; }
+.sf-modern-add { box-shadow: 0 12px 22px -10px color-mix(in srgb, var(--merchant-primary) 85%, transparent); }
+.sf-modern-item.is-blocked .sf-modern-ink { opacity: .6; }
+
+/* Shared storefront pieces, dressed for modern */
+.public-storefront.sf-theme-modern .luxury-glass,
+.public-storefront.sf-theme-modern .luxury-card:not(.public-product-card) {
+  background: var(--m-surface) !important;
+  border-color: var(--m-border) !important;
+}
+.public-storefront.sf-theme-modern .public-carousel { border-color: var(--m-border) !important; }
+.public-storefront.sf-theme-modern .storefront-nav nav {
+  background: var(--m-surface) !important;
+  border-color: var(--m-border) !important;
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / .45) !important;
+}
+
+/* =========================================================================
+   Theme kit — the shared base for the kit-built designs (.sf-kit), then each
+   design's own identity (.sf-theme-<key>). A design sets its palette as
+   --t-* variables for dark (default) and light mode; everything below reads
+   them, plus the merchant's --merchant-primary / --merchant-shadow.
+
+     --t-bg  --t-surface  --t-chip  --t-ink  --t-muted  --t-line
+     --t-display (heading font)   --t-photo (card photo aspect ratio)
+   ========================================================================= */
+
+html .public-storefront.sf-kit {
+  --t-accent: var(--merchant-primary);
+  background: var(--t-page, var(--t-bg)) !important;
+  background-attachment: fixed !important;
+  box-shadow: none !important;
+  color: var(--t-ink);
+}
+html[data-theme='dark'] .public-storefront.sf-kit {
+  --t-accent: color-mix(in srgb, var(--merchant-primary) 70%, white);
+}
+.public-storefront.sf-kit::before { display: none !important; }
+
+.sf-kit .sf-kit-display { font-family: var(--t-display, inherit); }
+.sf-kit .sf-kit-muted,
+.sf-kit .sf-kit-desc,
+.sf-kit .sf-kit-status { color: var(--t-muted); }
+.sf-kit .sf-kit-desc { transition: color .2s ease; }
+.sf-kit .sf-kit-desc:hover { color: var(--t-ink); }
+.sf-kit .sf-kit-title,
+.sf-kit .sf-kit-section-title,
+.sf-kit .sf-kit-item-name { color: var(--t-ink); }
+.sf-kit .sf-kit-kicker,
+.sf-kit .sf-kit-accent { color: var(--t-accent); }
+.sf-kit .sf-kit-star { color: #f59e0b; }
+
+/* Logo */
+.sf-kit-logo {
+  background: #fff;
+  color: var(--merchant-primary);
+  border-radius: 1.5rem;
+  box-shadow: 0 16px 34px -16px rgb(0 0 0 / .5);
+}
+
+/* Chips */
+.sf-kit .sf-kit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  border-radius: 9999px;
+  padding: .375rem .8rem;
+  font-size: .75rem;
+  font-weight: 700;
+  background: var(--t-chip);
+  color: var(--t-ink);
+}
+.sf-kit .sf-kit-chip-link { transition: color .2s ease; }
+.sf-kit .sf-kit-chip-link:hover { color: var(--t-accent); }
+.sf-kit .sf-kit-chip.sf-open-status.is-open { background: rgb(34 197 94 / .14); color: #15803d; }
+.sf-kit .sf-kit-chip.sf-open-status.is-closed { background: rgb(239 68 68 / .13); color: #dc2626; }
+html[data-theme='dark'] .sf-kit .sf-kit-chip.sf-open-status.is-open { color: #4ade80; }
+html[data-theme='dark'] .sf-kit .sf-kit-chip.sf-open-status.is-closed { color: #f87171; }
+/* On a photo the status reads white on smoked glass; its dot keeps the colour.
+   (Out-ranks the green/red status text above.) */
+.sf-kit .sf-kit-chip.sf-kit-on-photo.sf-open-status { background: rgb(0 0 0 / .4); color: #fff; backdrop-filter: blur(8px); }
+.sf-kit-social-row { border-top: 1px solid var(--t-line); }
+
+/* Tools over a photo or cover: white icons on smoked glass (triggers only). */
+.sf-kit-glass-tools { background: rgb(0 0 0 / .3); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+html[data-theme] .public-storefront .sf-kit-glass-tools > button,
+html[data-theme] .public-storefront .sf-kit-glass-tools > div > button { color: #fff !important; }
+
+/* Category navigation (sticky; solid so the menu doesn't show through) */
+.sf-kit-nav {
+  background: var(--t-bg);
+  box-shadow: 0 12px 24px -20px rgb(0 0 0 / .5);
+}
+.sf-kit-nav-pills .sf-kit-navitem {
+  border-radius: 9999px;
+  padding: .55rem 1.1rem;
+  font-size: .875rem;
+  font-weight: 700;
+  color: var(--t-muted);
+  background: var(--t-chip);
+  transition: background-color .25s ease, color .25s ease, box-shadow .25s ease, transform .2s ease;
+}
+.sf-kit-nav-pills .sf-kit-navitem:hover { color: var(--t-ink); }
+.sf-kit-nav-pills .sf-kit-navitem.is-active {
+  color: #fff;
+  background: linear-gradient(135deg, var(--merchant-primary), var(--merchant-shadow));
+  box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--merchant-primary) 80%, transparent);
+}
+.sf-kit-nav-tabs { border-bottom: 1px solid var(--t-line); }
+.sf-kit-nav-tabs .sf-kit-navitem {
+  padding: .6rem .85rem;
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--t-muted);
+  transition: color .25s ease;
+}
+.sf-kit-nav-tabs .sf-kit-navitem::after {
+  content: '';
+  position: absolute;
+  inset-inline: .85rem;
+  bottom: -.75rem;
+  height: 2px;
+  background: var(--t-accent);
+  transform: scaleX(0);
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1);
+}
+.sf-kit-nav-tabs .sf-kit-navitem:hover,
+.sf-kit-nav-tabs .sf-kit-navitem.is-active { color: var(--t-ink); }
+.sf-kit-nav-tabs .sf-kit-navitem.is-active::after { transform: scaleX(1); }
+.sf-kit-navnum { margin-inline-end: .4rem; font-size: .7rem; color: var(--t-accent); }
+
+/* Section headings */
+.sf-kit-section-rule { height: 1px; background: var(--t-line); }
+.sf-kit-section-count {
+  border-radius: 9999px;
+  padding: .1rem .6rem;
+  color: var(--t-accent);
+  background: color-mix(in srgb, var(--merchant-primary) 13%, transparent);
+}
+.sf-kit-section-num {
+  font-size: 3rem;
+  line-height: .9;
+  font-weight: 700;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--t-accent);
+}
+
+/* Photos, badges, prices, add buttons */
+.sf-kit-photo { background: var(--t-chip); border-radius: 1.1rem; }
+.sf-kit-placeholder {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--merchant-primary) 22%, var(--t-chip)), var(--t-chip));
+  color: var(--t-accent);
+}
+.sf-kit-discount { background: #ef4444; color: #fff; }
+.sf-kit-status-badge { background: rgb(15 23 42 / .82); color: #fff; }
+.sf-kit-add {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: .9rem;
+  color: #fff;
+  background: linear-gradient(135deg, var(--merchant-primary), var(--merchant-shadow));
+  box-shadow: 0 12px 22px -10px color-mix(in srgb, var(--merchant-primary) 85%, transparent);
+}
+.sf-kit-add-text {
+  color: #fff;
+  background: linear-gradient(135deg, var(--merchant-primary), var(--merchant-shadow));
+  box-shadow: 0 12px 22px -10px color-mix(in srgb, var(--merchant-primary) 85%, transparent);
+}
+.sf-kit .is-blocked .sf-kit-item-name { opacity: .6; }
+
+/* Row layout */
+.sf-kit-row { padding: 1.15rem 0; border-bottom: 1px solid var(--t-line); }
+.sf-kit-row-media .sf-kit-add { bottom: -.55rem; inset-inline-start: -.55rem; width: 2.25rem; height: 2.25rem; }
+
+/* Card layout */
+.sf-kit-card {
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--t-surface);
+  border: 1px solid var(--t-line);
+  box-shadow: 0 14px 30px -22px rgb(0 0 0 / .5);
+  transition: transform .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease;
+}
+.sf-kit-card:hover,
+.sf-kit-card:focus-within { transform: translateY(-4px); }
+.sf-kit-card .sf-kit-photo { aspect-ratio: var(--t-photo, 1 / 1); border-radius: 0; }
+.sf-kit-card-body { padding: .8rem .9rem 1rem; padding-inline-end: 3.4rem; }
+.sf-kit-card .sf-kit-add { bottom: .75rem; inset-inline-end: .75rem; }
+.sf-kit-price-tag {
+  bottom: .6rem;
+  inset-inline-start: .6rem;
+  border-radius: 9999px;
+  padding: .2rem .75rem;
+  font-size: .85rem;
+  font-weight: 900;
+  background: rgb(255 255 255 / .92);
+  backdrop-filter: blur(8px);
+}
+html[data-theme='dark'] .sf-kit .sf-kit-price-tag { background: rgb(12 12 14 / .78); }
+/* The price shows on the photo by default; a design can move it into the
+   card's text instead (body-price) — then the separate "was" line hides. */
+.sf-kit-body-price { display: none; }
+.sf-kit-feature-photo { aspect-ratio: 4 / 3; border-radius: 1.5rem; }
+
+/* Shared storefront pieces, dressed by the palette */
+.public-storefront.sf-kit .luxury-glass,
+.public-storefront.sf-kit .luxury-card:not(.public-product-card) {
+  background: var(--t-surface) !important;
+  border-color: var(--t-line) !important;
+}
+.public-storefront.sf-kit .public-carousel {
+  border-color: var(--t-line) !important;
+  width: calc(100% - 2rem);
+  margin-top: 1.5rem;
+}
+.public-storefront.sf-kit .storefront-nav nav {
+  /* --t-solid for a design whose surface is see-through (neon's glass). */
+  background: var(--t-solid, var(--t-surface)) !important;
+  border-color: var(--t-line) !important;
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / .45) !important;
+}
+
+/* ── Pure — Scandinavian minimal ─────────────────────────────────────── */
+html .public-storefront.sf-theme-pure {
+  --t-bg: #0a0a0a; --t-surface: #141414; --t-chip: #1c1c1c;
+  --t-ink: #fafafa; --t-muted: #a3a3a3; --t-line: #262626;
+}
+html[data-theme='light'] .public-storefront.sf-theme-pure {
+  --t-bg: #fafaf9; --t-surface: #ffffff; --t-chip: #f0efed;
+  --t-ink: #0a0a0a; --t-muted: #737373; --t-line: #e7e5e4;
+}
+.sf-theme-pure .sf-kit-header { border-bottom: 1px solid var(--t-line); }
+.sf-theme-pure .sf-kit-logo { border-radius: 1.6rem; box-shadow: 0 0 0 1px var(--t-line); }
+.sf-theme-pure .sf-kit-kicker { color: var(--t-muted); }
+.sf-theme-pure .sf-kit-nav-pills .sf-kit-navitem { background: transparent; box-shadow: inset 0 0 0 1px var(--t-line); }
+.sf-theme-pure .sf-kit-nav-pills .sf-kit-navitem.is-active { background: var(--t-ink); color: var(--t-bg); box-shadow: none; }
+.sf-theme-pure .sf-kit-section-count { background: var(--t-chip); color: var(--t-muted); }
+.sf-theme-pure .sf-kit-photo { border-radius: 1.25rem; }
+.sf-theme-pure .sf-kit-add { border-radius: 9999px; background: var(--t-ink); color: var(--t-bg); box-shadow: 0 0 0 3px var(--t-bg); }
+
+/* ── Café — kraft paper, arches and dashed tickets ───────────────────── */
+html .public-storefront.sf-theme-cafe {
+  --t-bg: #17110c; --t-surface: #211912; --t-chip: #2e241a;
+  --t-ink: #f3e6d3; --t-muted: #b09a80; --t-line: #3d2f22;
+  --t-display: 'Reem Kufi', 'Cairo', sans-serif;
+  --t-page:
+    radial-gradient(rgb(255 220 180 / .045) 1px, transparent 1.3px) 0 0 / 7px 7px,
+    radial-gradient(900px 480px at 50% -10%, color-mix(in srgb, var(--merchant-primary) 14%, transparent), transparent 70%),
+    var(--t-bg);
+}
+html[data-theme='light'] .public-storefront.sf-theme-cafe {
+  --t-bg: #f3e9da; --t-surface: #fffaf2; --t-chip: #e9dac3;
+  --t-ink: #2b1d12; --t-muted: #86705a; --t-line: #d9c4a6;
+  --t-page:
+    radial-gradient(rgb(120 80 40 / .07) 1px, transparent 1.3px) 0 0 / 7px 7px,
+    radial-gradient(900px 480px at 50% -10%, color-mix(in srgb, var(--merchant-primary) 12%, transparent), transparent 70%),
+    var(--t-bg);
+}
+.sf-theme-cafe .sf-kit-logo {
+  border-radius: 999px 999px 1.4rem 1.4rem;
+  border: 4px solid var(--t-surface);
+  box-shadow: 0 0 0 2px var(--t-line), 0 20px 34px -16px rgb(60 30 10 / .6);
+}
+.sf-theme-cafe .sf-kit-flourish {
+  width: 6.5rem;
+  height: 10px;
+  background: radial-gradient(circle, var(--t-accent) 2.6px, transparent 3.2px) 0 50% / 13px 10px repeat-x;
+}
+.sf-theme-cafe .sf-kit-nav-pills .sf-kit-navitem:not(.is-active) { background: var(--t-surface); box-shadow: inset 0 0 0 1.5px var(--t-line); }
+.sf-theme-cafe .sf-kit-section-rule { height: 0; border-top: 2px dashed var(--t-line); background: none; }
+.sf-theme-cafe .sf-kit-rows { gap: .9rem 1.5rem; }
+.sf-theme-cafe .sf-kit-row {
+  padding: .9rem;
+  border: 1.5px dashed var(--t-line);
+  border-radius: 1.4rem;
+  background: var(--t-surface);
+  box-shadow: 0 14px 26px -22px rgb(60 30 10 / .55);
+}
+.sf-theme-cafe .sf-kit-photo { border-radius: 1rem; }
+.sf-theme-cafe .sf-kit-add { border-radius: 9999px; }
+
+/* ── Neon — nightlife glow ───────────────────────────────────────────── */
+html .public-storefront.sf-theme-neon {
+  --t-bg: #07060d; --t-surface: rgb(255 255 255 / .045); --t-chip: rgb(255 255 255 / .07);
+  --t-ink: #f5f3ff; --t-muted: #a09cc0; --t-line: color-mix(in srgb, var(--merchant-primary) 30%, transparent);
+  --t-solid: #14121f;
+  --t-page:
+    radial-gradient(700px 420px at 85% 0%, color-mix(in srgb, var(--merchant-primary) 26%, transparent), transparent 70%),
+    radial-gradient(700px 500px at 0% 100%, color-mix(in srgb, var(--merchant-shadow) 24%, transparent), transparent 70%),
+    var(--t-bg);
+}
+html[data-theme='light'] .public-storefront.sf-theme-neon {
+  --t-bg: #f4f2ff; --t-surface: rgb(255 255 255 / .8); --t-chip: rgb(80 60 160 / .07);
+  --t-ink: #1a1333; --t-muted: #6b6590; --t-line: color-mix(in srgb, var(--merchant-primary) 32%, transparent);
+  --t-solid: #ffffff;
+  --t-page:
+    radial-gradient(700px 420px at 85% 0%, color-mix(in srgb, var(--merchant-primary) 20%, transparent), transparent 70%),
+    radial-gradient(700px 500px at 0% 100%, color-mix(in srgb, var(--merchant-shadow) 16%, transparent), transparent 70%),
+    var(--t-bg);
+}
+.sf-theme-neon .sf-kit-cover-art {
+  background:
+    linear-gradient(transparent 94%, color-mix(in srgb, var(--merchant-primary) 55%, transparent) 94%) 0 0 / 100% 30px,
+    linear-gradient(90deg, transparent 94%, color-mix(in srgb, var(--merchant-primary) 55%, transparent) 94%) 0 0 / 30px 100%;
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / .9), transparent);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / .9), transparent);
+  opacity: .55;
+}
+.sf-theme-neon .sf-kit-logo {
+  border-radius: 9999px;
+  box-shadow: 0 0 0 3px var(--merchant-primary), 0 0 34px 6px color-mix(in srgb, var(--merchant-primary) 60%, transparent);
+}
+.sf-theme-neon .sf-kit-title {
+  background: linear-gradient(90deg, var(--t-ink), color-mix(in srgb, var(--merchant-primary) 55%, white), var(--t-ink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--merchant-primary) 55%, transparent));
+}
+html[data-theme='light'] .sf-theme-neon .sf-kit-title {
+  background-image: linear-gradient(90deg, var(--t-ink), var(--merchant-primary), var(--t-ink));
+}
+.sf-theme-neon .sf-kit-chip,
+.sf-theme-neon .sf-kit-nav-pills .sf-kit-navitem { box-shadow: inset 0 0 0 1px var(--t-line); }
+.sf-theme-neon .sf-kit-nav-pills .sf-kit-navitem.is-active {
+  box-shadow: 0 0 0 1px var(--merchant-primary), 0 0 22px -2px color-mix(in srgb, var(--merchant-primary) 80%, transparent);
+}
+.sf-theme-neon .sf-kit-card {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: none;
+}
+.sf-theme-neon .sf-kit-card:hover,
+.sf-theme-neon .sf-kit-card:focus-within {
+  box-shadow: 0 0 0 1px var(--merchant-primary), 0 0 34px -6px color-mix(in srgb, var(--merchant-primary) 75%, transparent);
+}
+.sf-theme-neon .sf-kit-price-tag .price-text { text-shadow: 0 0 12px color-mix(in srgb, var(--merchant-primary) 70%, transparent); }
+.sf-theme-neon .sf-kit-add { box-shadow: 0 0 22px -2px color-mix(in srgb, var(--merchant-primary) 85%, transparent); }
+.sf-theme-neon .sf-kit-section-title { text-shadow: 0 0 22px color-mix(in srgb, var(--merchant-primary) 45%, transparent); }
+
+/* ── Magazine — editorial ────────────────────────────────────────────── */
+html .public-storefront.sf-theme-magazine {
+  --t-bg: #0f0e0c; --t-surface: #171512; --t-chip: #221f1b;
+  --t-ink: #f3f0ea; --t-muted: #a39d92; --t-line: #2c2924;
+  --t-display: 'El Messiri', 'Cairo', serif;
+  --t-photo: 4 / 5;
+}
+html[data-theme='light'] .public-storefront.sf-theme-magazine {
+  --t-bg: #fbfaf7; --t-surface: #ffffff; --t-chip: #f1eee8;
+  --t-ink: #111111; --t-muted: #6f6a62; --t-line: #e6e1d8;
+}
+.sf-theme-magazine .sf-kit-hero-fallback {
+  background: linear-gradient(135deg, var(--merchant-primary), var(--merchant-shadow));
+}
+.sf-theme-magazine .sf-kit-hero-kicker { color: color-mix(in srgb, var(--merchant-primary) 55%, white); }
+.sf-theme-magazine .sf-kit-logo { border-radius: 9999px; box-shadow: 0 0 0 2px rgb(255 255 255 / .6); }
+/* The hero already carries the first product photo, so the automatic
+   carousel (built from those same photos) would only repeat it. Banners the
+   merchant uploaded are their own content, and stay. */
+.public-storefront.sf-theme-magazine:not(.sf-has-banners) .public-carousel { display: none; }
+.sf-theme-magazine .sf-kit-card { background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.sf-theme-magazine .sf-kit-card .sf-kit-photo { border-radius: 1rem; }
+.sf-theme-magazine .sf-kit-card-body { padding: .8rem 0 0; }
+.sf-theme-magazine .sf-kit-price-tag,
+.sf-theme-magazine .sf-kit-card-was { display: none; }
+.sf-theme-magazine .sf-kit-body-price { display: flex; margin-top: .15rem; }
+.sf-theme-magazine .sf-kit-card .sf-kit-add {
+  top: .6rem; bottom: auto; inset-inline-end: .6rem;
+  width: 2.25rem; height: 2.25rem; border-radius: 9999px;
+  color: #111; background: rgb(255 255 255 / .92); box-shadow: 0 8px 18px -8px rgb(0 0 0 / .5);
+}
+.sf-theme-magazine .sf-kit-section-head { border-top: 2px solid var(--t-ink); padding-top: 1rem; }
+.sf-theme-magazine .sf-kit-section-rule { background: none; }
+
+/* ── Street — neo-brutalism ──────────────────────────────────────────── */
+html .public-storefront.sf-theme-street {
+  --t-bg: #131313; --t-surface: #1d1d1d; --t-chip: #1d1d1d;
+  --t-ink: #f5f5f5; --t-muted: #c4c4c4; --t-line: #f5f5f5;
+  --t-display: 'Lalezar', 'Cairo', sans-serif;
+  --st-border: 3px solid var(--t-line);
+  --st-shadow: 5px 5px 0 var(--t-line);
+}
+html[data-theme='light'] .public-storefront.sf-theme-street {
+  --t-bg: #fff4d6; --t-surface: #ffffff; --t-chip: #ffffff;
+  --t-ink: #111111; --t-muted: #3f3f3f; --t-line: #111111;
+}
+.sf-theme-street .sf-kit-split-card {
+  padding: 1.1rem;
+  border: var(--st-border);
+  border-radius: 1.4rem;
+  box-shadow: var(--st-shadow);
+  background: linear-gradient(135deg, var(--merchant-primary), var(--merchant-shadow));
+}
+.sf-theme-street .sf-kit-split-card .sf-kit-title { color: #fff; text-shadow: 3px 3px 0 #111; font-weight: 400; }
+.sf-theme-street .sf-kit-split-card .sf-kit-kicker,
+.sf-theme-street .sf-kit-split-card .sf-kit-desc { color: rgb(255 255 255 / .9); }
+.sf-theme-street .sf-kit-logo { border: var(--st-border); border-color: #111; border-radius: 1.1rem; box-shadow: 4px 4px 0 #111; }
+.sf-theme-street .sf-kit-chip,
+.sf-theme-street .sf-kit-nav-pills .sf-kit-navitem {
+  background: var(--t-surface);
+  color: var(--t-ink);
+  box-shadow: inset 0 0 0 2px var(--t-line), 3px 3px 0 var(--t-line);
+}
+.sf-theme-street .sf-kit-nav-pills .sf-kit-navitem { font-family: var(--t-display); font-weight: 400; font-size: 1rem; }
+.sf-theme-street .sf-kit-nav-pills .sf-kit-navitem.is-active {
+  color: #fff;
+  background: var(--merchant-primary);
+  box-shadow: inset 0 0 0 2px var(--t-line), 3px 3px 0 var(--t-line);
+}
+.sf-theme-street .sf-kit-section-title { font-weight: 400; font-size: 2.1rem; }
+.sf-theme-street .sf-kit-section-rule { height: 3px; background: var(--t-line); }
+.sf-theme-street .sf-kit-section-count { background: var(--t-surface); color: var(--t-ink); box-shadow: inset 0 0 0 2px var(--t-line); }
+.sf-theme-street .sf-kit-card { border: var(--st-border); box-shadow: var(--st-shadow); border-radius: 1.3rem; }
+.sf-theme-street .sf-kit-card:hover,
+.sf-theme-street .sf-kit-card:focus-within { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--t-line); }
+.sf-theme-street .sf-kit-card .sf-kit-photo { border-bottom: var(--st-border); }
+.sf-theme-street .sf-kit-item-name { font-weight: 400; font-size: 1.05rem; }
+.sf-theme-street .sf-kit-price-tag {
+  /* Bottom corner, away from the sold-out / discount badges at the top. */
+  bottom: .6rem; inset-inline-end: .6rem; inset-inline-start: auto;
+  background: #ffe14d; color: #111; border: 2px solid #111; box-shadow: 2px 2px 0 #111;
+  transform: rotate(-5deg); backdrop-filter: none;
+}
+html[data-theme='dark'] .sf-theme-street .sf-kit-price-tag { background: #ffe14d; }
+.sf-theme-street .sf-kit-price-tag .price-text { color: #111; }
+.sf-theme-street .sf-kit-add { border: 2px solid #111; border-radius: .75rem; box-shadow: 3px 3px 0 #111; }
+.sf-theme-street .sf-kit-discount { border: 2px solid #111; }
+
+/* ── Garden — organic, soft and round ────────────────────────────────── */
+html .public-storefront.sf-theme-garden {
+  --t-bg: #0e140f; --t-surface: #162018; --t-chip: #1f2b21;
+  --t-ink: #e8f1e4; --t-muted: #9fb098; --t-line: #26332a;
+  --t-page:
+    radial-gradient(640px 420px at 0% 0%, color-mix(in srgb, var(--merchant-primary) 16%, transparent), transparent 70%),
+    radial-gradient(560px 420px at 100% 40%, rgb(132 204 22 / .07), transparent 70%),
+    var(--t-bg);
+}
+html[data-theme='light'] .public-storefront.sf-theme-garden {
+  --t-bg: #eef3ea; --t-surface: #ffffff; --t-chip: #e2ebdc;
+  --t-ink: #1e2a1b; --t-muted: #66755f; --t-line: #d6e2cf;
+  --t-page:
+    radial-gradient(640px 420px at 0% 0%, color-mix(in srgb, var(--merchant-primary) 14%, transparent), transparent 70%),
+    radial-gradient(560px 420px at 100% 40%, rgb(132 204 22 / .12), transparent 70%),
+    var(--t-bg);
+}
+.sf-theme-garden .sf-kit-logo {
+  border-radius: 58% 42% 55% 45% / 45% 55% 45% 55%;
+  border: 4px solid var(--t-surface);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--merchant-primary) 40%, transparent), 0 20px 34px -16px rgb(0 0 0 / .45);
+}
+.sf-theme-garden .sf-kit-flourish {
+  width: 4.5rem;
+  height: .6rem;
+  background:
+    radial-gradient(ellipse 45% 50% at 50% 50%, var(--t-accent) 60%, transparent 64%) 0 50% / 1.5rem .6rem repeat-x;
+  opacity: .8;
+}
+.sf-theme-garden .sf-kit-section-head { flex-direction: column; align-items: center; gap: .5rem; }
+.sf-theme-garden .sf-kit-section-rule { flex: none; width: 3rem; height: 3px; border-radius: 9999px; background: var(--t-accent); margin: 0; }
+.sf-theme-garden .sf-kit-section-count { display: none; }
+.sf-theme-garden .sf-kit-card { border: 0; border-radius: 2rem; text-align: center; }
+.sf-theme-garden .sf-kit-card .sf-kit-photo {
+  width: 78%;
+  margin: 1rem auto 0;
+  border-radius: 9999px;
+  border: 5px solid var(--t-chip);
+}
+.sf-theme-garden .sf-kit-card-body { padding: .8rem .9rem 3.8rem; align-items: center; }
+.sf-theme-garden .sf-kit-price-tag,
+.sf-theme-garden .sf-kit-card-was { display: none; }
+.sf-theme-garden .sf-kit-body-price { display: flex; justify-content: center; margin-top: .2rem; }
+.sf-theme-garden .sf-kit-card .sf-kit-add {
+  inset-inline-end: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: .9rem;
+  border-radius: 9999px;
+}
+
+/* ── Boutique — black and white, tall product photos ─────────────────── */
+html .public-storefront.sf-theme-boutique {
+  --t-bg: #09090b; --t-surface: #09090b; --t-chip: #18181b;
+  --t-ink: #fafafa; --t-muted: #a1a1aa; --t-line: #27272a;
+  --t-display: 'Noto Kufi Arabic', 'Cairo', sans-serif;
+  --t-photo: 3 / 4;
+}
+html[data-theme='light'] .public-storefront.sf-theme-boutique {
+  --t-bg: #ffffff; --t-surface: #ffffff; --t-chip: #f4f4f5;
+  --t-ink: #0a0a0a; --t-muted: #71717a; --t-line: #e4e4e7;
+}
+.sf-theme-boutique .sf-kit-header { border-bottom: 1px solid var(--t-line); }
+.sf-theme-boutique .sf-kit-logo { border-radius: 9999px; box-shadow: 0 0 0 1px var(--t-line); }
+.sf-theme-boutique .sf-kit-kicker { color: var(--t-muted); letter-spacing: .02em; }
+.sf-theme-boutique .sf-kit-title { font-weight: 500; }
+.sf-theme-boutique .sf-kit-flourish { width: 3rem; height: 1px; background: var(--t-ink); }
+.sf-theme-boutique .sf-kit-section-head { justify-content: center; }
+.sf-theme-boutique .sf-kit-section-title { font-weight: 500; }
+.sf-theme-boutique .sf-kit-section-rule,
+.sf-theme-boutique .sf-kit-section-count { display: none; }
+.sf-theme-boutique .sf-kit-card { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.sf-theme-boutique .sf-kit-card:hover,
+.sf-theme-boutique .sf-kit-card:focus-within { transform: none; }
+.sf-theme-boutique .sf-kit-card .sf-kit-photo { border-radius: .35rem; }
+.sf-theme-boutique .sf-kit-card-body { padding: .75rem 0 0; }
+.sf-theme-boutique .sf-kit-item-name { font-weight: 500; }
+.sf-theme-boutique .sf-kit-price-tag,
+.sf-theme-boutique .sf-kit-card-was { display: none; }
+.sf-theme-boutique .sf-kit-body-price { display: flex; }
+.sf-theme-boutique .sf-kit-card .sf-kit-add {
+  top: .6rem; bottom: auto; inset-inline-end: .6rem;
+  width: 2.2rem; height: 2.2rem; border-radius: 9999px;
+  color: #0a0a0a; background: #fff; box-shadow: 0 6px 16px -6px rgb(0 0 0 / .45);
+}
+
+/* Welcome-screen "Designed by" credit: a gold frame with a light running
+   around it, a twinkling star, and a shine across the WhatsApp button. */
+.splash-credit {
+  overflow: hidden;
+  isolation: isolate;
+  background: rgb(214 168 79 / .35);
+}
+.splash-credit::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -150% -20%;
+  background: conic-gradient(from 0deg, transparent 0 55%, #f7df9a 70%, #d6a84f 80%, transparent 92%);
+  animation: splash-credit-spin 3.2s linear infinite;
+}
+.splash-credit-star { animation: splash-credit-twinkle 2.4s ease-in-out infinite; }
+.splash-credit-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / .75) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: splash-credit-shine 3.2s ease-in-out 1.4s infinite;
+}
+@keyframes splash-credit-spin { to { transform: rotate(360deg); } }
+@keyframes splash-credit-twinkle {
+  0%, 100% { opacity: .55; transform: scale(.85) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(45deg); }
+}
+@keyframes splash-credit-shine {
+  0%, 55% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-credit::before,
+  .splash-credit-star,
+  .splash-credit-cta::after { animation: none; }
+}
+
+/* Welcome-screen sound button: a soft pulse while muted, inviting a tap; three
+   dancing bars once the sound is on. */
+.splash-sound.is-muted::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 9999px;
+  border: 2px solid rgb(255 255 255 / .55);
+  animation: splash-sound-pulse 2s ease-out infinite;
+}
+.splash-sound-bars span {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--merchant-primary, #fff);
+  animation: splash-sound-bar 0.9s ease-in-out infinite;
+}
+.splash-sound-bars span:nth-child(2) { animation-delay: .15s; }
+.splash-sound-bars span:nth-child(3) { animation-delay: .3s; }
+@keyframes splash-sound-pulse {
+  0% { transform: scale(1); opacity: .9; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+@keyframes splash-sound-bar {
+  0%, 100% { height: 30%; }
+  50% { height: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-sound.is-muted::after,
+  .splash-sound-bars span { animation: none; }
+  .splash-sound-bars span { height: 70%; }
+}

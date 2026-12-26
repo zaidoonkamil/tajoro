@@ -1,0 +1,15 @@
+{
+  "name": "tajoro-monorepo",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix saas_project",
+    "install:deploy": "npm install --prefix backend --omit=dev && npm install --prefix saas_project --include=dev",
+    "build": "npm run build --prefix saas_project",
+    "start": "npm start --prefix backend",
+    "lint": "npm run lint --prefix saas_project",
+    "test": "npm test --prefix backend && npm test --prefix saas_project"
+  }
+}
