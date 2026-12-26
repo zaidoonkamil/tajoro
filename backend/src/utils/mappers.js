@@ -32,14 +32,13 @@ export function normalizeI18n(raw) {
 }
 
 /**
- * The storefront designs a merchant can pick. 'classic' is the original and the
- * default; keep in step with saas_project/src/config/storefrontThemes.js.
+ * The storefront designs a merchant can pick. 'vitrine' is the default; keep in step with saas_project/src/config/storefrontThemes.js.
  */
-export const STOREFRONT_THEMES = ['classic', 'royal', 'modern', 'pure', 'cafe', 'neon', 'magazine', 'street', 'garden', 'boutique']
+export const STOREFRONT_THEMES = ['vitrine', 'classic', 'royal', 'modern', 'pure', 'cafe', 'neon', 'magazine', 'street', 'garden', 'boutique']
 
-/** A known theme key, or 'classic' for anything else (including null). */
+/** A known theme key, or 'vitrine' for anything else (including null). */
 export function normalizeStorefrontTheme(value) {
-  return STOREFRONT_THEMES.includes(value) ? value : 'classic'
+  return STOREFRONT_THEMES.includes(value) ? value : 'vitrine'
 }
 
 /** mysql2 returns JSON columns as raw strings; parse defensively. */

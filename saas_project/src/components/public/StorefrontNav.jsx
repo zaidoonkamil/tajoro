@@ -37,6 +37,7 @@ export default function StorefrontNav({ itemCount = 0, onMenuClick, onCartClick 
         {/* Cart — light pill with a live count badge. */}
         <button
           type="button"
+          data-cart-button // where utils/flyToCart.js lands
           onClick={onCartClick}
           className="flex min-w-[104px] flex-col items-center gap-1 rounded-full px-6 py-2 text-slate-700 transition-colors hover:bg-slate-100 active:scale-95 dark:text-slate-100 dark:hover:bg-white/10"
         >

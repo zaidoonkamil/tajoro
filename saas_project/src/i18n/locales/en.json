@@ -362,6 +362,8 @@
       "title": "Storefront design",
       "hint": "Choose how customers see your store. Every design uses your colours and logo automatically, in light and dark mode.",
       "hint_store": "Choose how customers see your store. Every design uses your colours and logo automatically, in light and dark mode.",
+      "vitrine": "Vitrine",
+      "vitrineHint": "The main design: your colour fills the screen, your name is set huge, and customers swipe through your products on a stage.",
       "classic": "Classic",
       "classicHint": "The original design: photo cards and photo categories.",
       "royal": "Royal",
@@ -824,6 +826,10 @@
     "Sunday": "Sunday"
   },
   "public": {
+    "vitrine": {
+      "stage": "Products on display",
+      "sale": "On sale"
+    },
     "kit": {
       "kicker": "Welcome to",
       "kicker_store": "Welcome to",

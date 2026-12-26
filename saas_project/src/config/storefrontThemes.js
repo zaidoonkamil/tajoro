@@ -1,9 +1,8 @@
 /**
  * The storefront designs a merchant can pick in their profile.
  *
- * 'classic' is the original storefront and the default — a store that never
- * picked one, or whose saved key is no longer offered, keeps looking the way it
- * always has. Keys are stored in merchants.storefront_theme; keep them in step
+ * 'vitrine' is the default: what a store wears until it picks another, and what
+ * it falls back to if its saved key is no longer offered. Keys are stored in merchants.storefront_theme; keep them in step
  * with STOREFRONT_THEMES in backend/src/utils/mappers.js.
  *
  * Every theme is painted in the merchant's own colours (--merchant-primary /
@@ -12,6 +11,7 @@
  * behaves the same whichever design a store wears.
  */
 export const STOREFRONT_THEMES = [
+  'vitrine',
   'classic',
   'royal',
   'modern',
@@ -24,7 +24,7 @@ export const STOREFRONT_THEMES = [
   'boutique',
 ]
 
-export const DEFAULT_STOREFRONT_THEME = 'classic'
+export const DEFAULT_STOREFRONT_THEME = 'vitrine'
 
 export function normalizeStorefrontTheme(value) {
   return STOREFRONT_THEMES.includes(value) ? value : DEFAULT_STOREFRONT_THEME
@@ -34,7 +34,7 @@ export function normalizeStorefrontTheme(value) {
  * Designs built from the theme kit (components/public/themes/ThemeKit.jsx):
  * a header, a category navigation and an item layout, picked from the kit's
  * parts, then dressed by that theme's own CSS (index.css, .sf-theme-<key>).
- * Classic, royal and modern have components of their own.
+ * Vitrine, classic, royal and modern have components of their own.
  *
  *   header: 'center' | 'split' | 'cover' | 'hero'
  *   nav:    'pills' | 'tabs'           (numbered: 01, 02 … on tabs and headings)
@@ -55,6 +55,8 @@ export const KIT_LAYOUTS = {
  * on a storefront wearing that theme, so no other page pays for them.
  */
 export const THEME_FONT_URLS = {
+  // Covers every Kurdish letter as well as Arabic, which most display faces don't.
+  vitrine: 'https://fonts.googleapis.com/css2?family=Beiruti:wght@700;800;900&display=swap',
   royal: 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap',
   cafe: 'https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&display=swap',
   magazine: 'https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;700&display=swap',
@@ -68,7 +70,7 @@ export const THEME_FONT_URLS = {
  * sticky bar, plus breathing room. Classic's bar isn't sticky; the kit's bars
  * are all about the same height.
  */
-export const SCROLL_SPY_OFFSETS = { classic: 100, royal: 120, modern: 150, kit: 130 }
+export const SCROLL_SPY_OFFSETS = { vitrine: 130, classic: 100, royal: 120, modern: 150, kit: 130 }
 
 /**
  * The frame each design shows a product's cover in, for the cover-framing
@@ -78,6 +80,7 @@ export const SCROLL_SPY_OFFSETS = { classic: 100, royal: 120, modern: 150, kit: 
  */
 const SQUARE = { aspect: '1 / 1', round: false, fallback: '50% 50%' }
 export const CARD_FRAMES = {
+  vitrine: { aspect: '4 / 5', round: false, fallback: '50% 50%' },
   classic: { aspect: '4 / 3', round: false, fallback: '50% 0%' },
   royal: SQUARE,
   modern: SQUARE,

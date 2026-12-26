@@ -231,16 +231,15 @@ test('normalizeI18n output round-trips through pickI18n', () => {
   assert.equal(pickI18n(stored, 'Hummus', 'en'), 'Hummus', 'blank fell back')
 })
 
-test('storefront theme: a known key passes, anything else is the classic design', () => {
-  assert.equal(STOREFRONT_THEMES.length, 10)
-  assert.equal(STOREFRONT_THEMES[0], 'classic')
+test('storefront theme: a known key passes, anything else is the default design', () => {
+  assert.equal(STOREFRONT_THEMES.length, 11)
+  assert.equal(STOREFRONT_THEMES[0], 'vitrine')
   assert.equal(normalizeStorefrontTheme('royal'), 'royal')
   assert.equal(normalizeStorefrontTheme('modern'), 'modern')
-  assert.equal(normalizeStorefrontTheme('<script>'), 'classic')
-  assert.equal(normalizeStorefrontTheme(null), 'classic')
-  // Before db:add-storefront-theme the column is absent: existing stores keep
-  // the design they always had.
-  assert.equal(mapProfile(1, {}).storefrontTheme, 'classic')
+  assert.equal(normalizeStorefrontTheme('<script>'), 'vitrine')
+  assert.equal(normalizeStorefrontTheme(null), 'vitrine')
+  // Before db:add-storefront-theme the column is absent: the default applies.
+  assert.equal(mapProfile(1, {}).storefrontTheme, 'vitrine')
   assert.equal(mapProfile(1, { storefront_theme: 'modern' }).storefrontTheme, 'modern')
 })
 

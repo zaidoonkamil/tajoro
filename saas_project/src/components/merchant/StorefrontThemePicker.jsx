@@ -92,6 +92,18 @@ export default function StorefrontThemePicker({ value, onChange, accent, accentS
 function ThemeMiniature({ themeKey }) {
   const Kit = KIT_MINIATURES[themeKey]
   if (Kit) return <Kit />
+  if (themeKey === 'vitrine') {
+    return (
+      <div aria-hidden="true" className="relative h-44 overflow-hidden bg-[var(--pv-accent)]">
+        <div className="absolute inset-x-0 bottom-0 h-12 bg-[#000000] opacity-20" />
+        <div className="mx-auto mt-4 h-9 w-[86%] rounded-md bg-[#ffffff]" />
+        <span className="absolute start-[10%] top-[4.5rem] h-16 w-12 rounded-lg bg-[#c9c3bd]" />
+        <span className="absolute end-[10%] top-[4.5rem] h-16 w-12 rounded-lg bg-[#c9c3bd]" />
+        <span className="absolute left-1/2 top-12 h-24 w-20 -translate-x-1/2 rounded-xl bg-[#f1efed] shadow-lg" />
+        <span className="absolute bottom-2 left-1/2 h-4 w-16 -translate-x-1/2 rounded-full bg-[#ffffff]" />
+      </div>
+    )
+  }
   if (themeKey === 'royal') {
     return (
       <div aria-hidden="true" className="h-44 bg-[#0e0c09] px-4 pt-4 text-center">

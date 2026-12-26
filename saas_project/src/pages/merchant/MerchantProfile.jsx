@@ -28,10 +28,10 @@ const inputClass =
   'profile-input w-full px-4 py-3 text-sm placeholder:text-slate-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
 
 // Colour-picker starting points when the merchant hasn't chosen their own.
-// Storefront = the green the storefront ships with (synced with PublicMenu);
+// Storefront = the red the storefront ships with (synced with PublicMenu);
 // panel = the amber the admin buttons ship with (synced with MerchantLayout).
-const DEFAULT_ACCENT = '#16a34a'
-const DEFAULT_ACCENT_SHADOW = '#15803d'
+const DEFAULT_ACCENT = '#d9300a'
+const DEFAULT_ACCENT_SHADOW = '#b32405'
 const DEFAULT_PANEL = '#f59e0b'
 const DEFAULT_PANEL_SHADOW = '#ea580c'
 const DEFAULT_STOREFRONT_BACKGROUND = '#f8fafc'
@@ -41,10 +41,10 @@ const DEFAULT_STOREFRONT_BACKGROUND_SHADOW = '#eef2f7'
 // picker for the first time previews what dark-mode customers already see.
 const DEFAULT_STOREFRONT_BACKGROUND_DARK = '#0c0c0e'
 const DEFAULT_STOREFRONT_BACKGROUND_SHADOW_DARK = '#17171a'
-// Price text colour starting point — the same green as the storefront accent,
+// Price text colour starting point — the same colour as the storefront accent,
 // since that's what a price renders as today when a merchant hasn't picked
 // one of their own.
-const DEFAULT_PRICE_COLOR = '#16a34a'
+const DEFAULT_PRICE_COLOR = '#d9300a'
 const EMPTY_SOCIAL_LINKS = {
   instagram: '',
   whatsapp: '',

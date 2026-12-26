@@ -11,15 +11,15 @@ import { itemState } from '../src/utils/itemState.js'
 /**
  * Storefront themes. Every design must block the same items and show the same
  * discount as the classic card, and an unknown saved key must fall back to the
- * classic design rather than a blank page.
+ * default design rather than a blank page.
  */
 
-test('the theme list matches the backend and unknown keys fall back to classic', () => {
+test('the theme list matches the backend and unknown keys fall back to the default', () => {
   // Keep in step with STOREFRONT_THEMES in backend/src/utils/mappers.js.
-  assert.deepEqual(STOREFRONT_THEMES, ['classic', 'royal', 'modern', 'pure', 'cafe', 'neon', 'magazine', 'street', 'garden', 'boutique'])
+  assert.deepEqual(STOREFRONT_THEMES, ['vitrine', 'classic', 'royal', 'modern', 'pure', 'cafe', 'neon', 'magazine', 'street', 'garden', 'boutique'])
   assert.equal(normalizeStorefrontTheme('royal'), 'royal')
-  assert.equal(normalizeStorefrontTheme(undefined), 'classic')
-  assert.equal(normalizeStorefrontTheme('disco'), 'classic')
+  assert.equal(normalizeStorefrontTheme(undefined), 'vitrine')
+  assert.equal(normalizeStorefrontTheme('disco'), 'vitrine')
 })
 
 test('every kit design names a header, navigation and item layout the kit has', () => {
@@ -34,7 +34,7 @@ test('every kit design names a header, navigation and item layout the kit has', 
   }
   // Every offered theme is drawn by something: its own components or the kit.
   for (const key of STOREFRONT_THEMES) {
-    assert.ok(['classic', 'royal', 'modern'].includes(key) || KIT_LAYOUTS[key], `${key} has no layout`)
+    assert.ok(['vitrine', 'classic', 'royal', 'modern'].includes(key) || KIT_LAYOUTS[key], `${key} has no layout`)
   }
   for (const url of Object.values(THEME_FONT_URLS)) assert.match(url, /^https:\/\/fonts\.googleapis\.com\//)
 })

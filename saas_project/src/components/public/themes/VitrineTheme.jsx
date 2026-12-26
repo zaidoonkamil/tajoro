@@ -1,0 +1,509 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import Icon from '../../ui/Icon'
+import Price from '../Price'
+import SocialLinks from '../SocialLinks'
+import { OpenStatus, StorefrontTools } from './ThemeShared'
+import { directionFor } from '../../../i18n/languages'
+import { useVerticalT } from '../../../hooks/useVerticalT'
+import { useActiveTabInView } from '../../../hooks/useActiveTabInView'
+import { itemState } from '../../../utils/itemState'
+import { focusPosition } from '../../../utils/coverFocus'
+import { contactLinks } from '../../../utils/storefrontContact'
+import { flyToCart } from '../../../utils/flyToCart'
+import { nameLines, saleItems, sectionLayout, stageItems } from '../../../utils/vitrine'
+
+/**
+ * "Vitrine" — the storefront as a shop window, and the default design.
+ *
+ * The first screen is the store's own colour with its name set as large as the
+ * screen allows, and its products standing in front of it on a stage the
+ * customer swipes through and can buy from directly. Below, the page goes
+ * quiet: large photos, plain surfaces, and a layout that changes from one
+ * category to the next. Styling lives in index.css under .sf-theme-vitrine.
+ */
+
+const EASE = [0.22, 1, 0.36, 1]
+const ADVANCE_MS = 3800
+// The stage moves by itself for about one visit of every product, then rests.
+const MAX_ADVANCES = 8
+const DRAG_START_PX = 7
+
+const hasOptions = (item) => Boolean(item.variants?.length || item.attributes?.length)
+
+/* ── The name, fitted to the width ────────────────────────────────────── */
+
+function FittedName({ name }) {
+  const ref = useRef(null)
+  const lines = useMemo(() => nameLines(name), [name])
+
+  useLayoutEffect(() => {
+    const box = ref.current
+    if (!box) return undefined
+    const fit = () => {
+      const width = box.clientWidth
+      // Leave room for the products on a short screen.
+      const tallest = Math.min(window.innerHeight * (lines.length > 1 ? 0.13 : 0.25), 300)
+      for (const line of box.children) {
+        line.style.fontSize = '100px'
+        const natural = line.getBoundingClientRect().width || line.scrollWidth
+        line.style.fontSize = `${Math.max(28, Math.min((width / natural) * 100 * 0.985, tallest))}px`
+      }
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(box)
+    // The display font arrives after first paint and has its own widths. Its
+    // stylesheet may itself still be loading, so listen as well as look.
+    let gone = false
+    const refit = () => !gone && fit()
+    document.fonts?.ready.then(refit)
+    document.fonts?.addEventListener?.('loadingdone', refit)
+    return () => {
+      gone = true
+      observer.disconnect()
+      document.fonts?.removeEventListener?.('loadingdone', refit)
+    }
+  }, [lines])
+
+  return (
+    <h1 ref={ref} dir="auto" aria-label={name} className="v-name v-display">
+      {lines.map((line) => (
+        <span key={line} aria-hidden="true">
+          {line}
+        </span>
+      ))}
+    </h1>
+  )
+}
+
+/* ── The stage ────────────────────────────────────────────────────────── */
+
+function cardTransform(offset, sign) {
+  const distance = Math.abs(offset)
+  // Neighbours stand close; those further out tuck in behind them.
+  const spread = Math.sign(offset) * (distance <= 1 ? distance * 0.78 : 0.78 + (distance - 1) * 0.52)
+  const turn = Math.max(-1, Math.min(1, offset)) * -26
+  return `translateX(calc(var(--v-card) * ${sign * spread})) translateZ(${-120 * distance}px) rotateY(${sign * turn}deg)`
+}
+
+function Stage({ items, start, onOpen, onQuickAdd }) {
+  const { t } = useVerticalT()
+  const { i18n } = useTranslation()
+  const reduceMotion = useReducedMotion()
+  const sign = directionFor(i18n.language) === 'rtl' ? -1 : 1
+  const [active, setActive] = useState(start)
+  const [dealt, setDealt] = useState(false)
+  // Fraction of a card the finger has moved the stage by; null when not dragging.
+  const [drag, setDrag] = useState(null)
+  const [touched, setTouched] = useState(false)
+  const stageRef = useRef(null)
+  const pointer = useRef(null)
+  const dragged = useRef(false)
+  const last = items.length - 1
+  const current = items[Math.min(active, last)]
+  const { originalPrice, hasDiscount } = itemState(current)
+
+  // The products start as one pile and are dealt out across the stage.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDealt(true), reduceMotion ? 0 : 220)
+    return () => window.clearTimeout(timer)
+  }, [reduceMotion])
+
+  useEffect(() => {
+    if (reduceMotion || touched || items.length < 3) return undefined
+    let step = 1
+    let count = 0
+    const timer = window.setInterval(() => {
+      const box = stageRef.current?.getBoundingClientRect()
+      if (document.hidden || !box || box.bottom < 120) return
+      count += 1
+      if (count >= MAX_ADVANCES) window.clearInterval(timer)
+      setActive((from) => {
+        if (from + step > last || from + step < 0) step = -step
+        return from + step
+      })
+    }, ADVANCE_MS)
+    return () => window.clearInterval(timer)
+  }, [reduceMotion, touched, items.length, last])
+
+  const go = (index) => {
+    setTouched(true)
+    setActive(Math.max(0, Math.min(last, index)))
+  }
+
+  const cardWidth = () => stageRef.current?.querySelector('.v-stage-card')?.offsetWidth || 240
+
+  const onPointerDown = (event) => {
+    if (event.button) return
+    pointer.current = { x: event.clientX, at: event.timeStamp }
+    dragged.current = false
+  }
+  const onPointerMove = (event) => {
+    if (!pointer.current) return
+    const dx = event.clientX - pointer.current.x
+    if (!dragged.current) {
+      if (Math.abs(dx) < DRAG_START_PX) return
+      dragged.current = true
+      setTouched(true)
+      event.currentTarget.setPointerCapture?.(event.pointerId)
+    }
+    setDrag((-dx * sign) / (cardWidth() * 0.78))
+  }
+  const onPointerEnd = (event) => {
+    const from = pointer.current
+    pointer.current = null
+    if (!from || !dragged.current) return
+    const moved = (-(event.clientX - from.x) * sign) / (cardWidth() * 0.78)
+    const quick = event.timeStamp - from.at < 260 && Math.abs(moved) > 0.12
+    const target = quick ? active + Math.sign(moved) * Math.max(1, Math.round(Math.abs(moved))) : Math.round(active + moved)
+    setDrag(null)
+    setActive(Math.max(0, Math.min(last, target)))
+  }
+
+  const position = active + (drag ?? 0)
+
+  const add = () => {
+    onQuickAdd(current)
+    if (!hasOptions(current)) flyToCart(stageRef.current?.querySelector('.v-stage-card.is-active img'))
+  }
+
+  return (
+    <div className="v-stage-wrap">
+      <div
+        ref={stageRef}
+        role="group"
+        aria-roledescription="carousel"
+        aria-label={t('public.vitrine.stage')}
+        className={`v-stage ${drag != null ? 'is-dragging' : ''}`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+        onMouseEnter={() => setTouched(true)}
+        onFocus={() => setTouched(true)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowRight') go(active + sign)
+          if (event.key === 'ArrowLeft') go(active - sign)
+        }}
+      >
+        {items.map((item, index) => {
+          const offset = dealt ? index - position : 0
+          const distance = Math.abs(offset)
+          const isActive = index === active
+          const { cover, focus, hasDiscount: onSale, discountPct } = itemState(item)
+          return (
+            <button
+              key={item.id}
+              type="button"
+              tabIndex={isActive ? 0 : -1}
+              aria-hidden={!isActive}
+              aria-label={item.name}
+              onClick={() => {
+                // A swipe that ends over a card also fires a click.
+                if (dragged.current) {
+                  dragged.current = false
+                  return
+                }
+                if (isActive) onOpen(item)
+                else go(index)
+              }}
+              className={`v-stage-card ${isActive ? 'is-active' : ''}`}
+              style={{
+                transform: dealt
+                  ? cardTransform(offset, sign)
+                  : `translateY(24%) rotate(${(index - start) * 5}deg) scale(.86)`,
+                opacity: dealt ? Math.max(0, Math.min(1, 3 - distance)) : index === start ? 1 : 0,
+                zIndex: 50 - Math.round(distance * 10),
+              }}
+            >
+              {cover ? (
+                <img
+                  src={cover}
+                  alt=""
+                  draggable="false"
+                  decoding="async"
+                  fetchPriority={index === start ? 'high' : 'auto'}
+                  style={{ objectPosition: focusPosition(focus) }}
+                />
+              ) : (
+                <span className="v-letter v-display">{item.name.charAt(0)}</span>
+              )}
+              <span aria-hidden="true" className="v-stage-shade" style={{ opacity: Math.min(0.5, distance * 0.28) }} />
+              {onSale && <Discount pct={discountPct} />}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="v-caption">
+        <motion.div
+          key={current.id}
+          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: EASE }}
+          className="min-w-0"
+        >
+          <p dir="auto" className="v-caption-name v-display line-clamp-1">{current.name}</p>
+          <p className="v-caption-price">
+            <Price value={current.price} currency={current.currency} />
+            {hasDiscount && <Price value={originalPrice} currency={current.currency} className="v-was" />}
+          </p>
+        </motion.div>
+        <button type="button" onClick={add} className="v-buy">
+          <Icon name="plus" className="h-5 w-5" />
+          {t('public.add')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function StagePlaceholder() {
+  return (
+    <div aria-hidden="true" className="v-stage-wrap">
+      <div className="v-stage is-waiting">
+        {[-1, 1, 0].map((offset) => (
+          <span key={offset} className="v-stage-card" style={{ transform: cardTransform(offset, 1) }} />
+        ))}
+      </div>
+      <div className="v-caption" />
+    </div>
+  )
+}
+
+export function VitrineHeader({
+  profile,
+  businessName,
+  reviewsEnabled,
+  reviewCount,
+  avgRating,
+  isOpen,
+  searchOpen,
+  onToggleSearch,
+  onAbout,
+  categories,
+  menuLoading,
+  onOpen,
+  onQuickAdd,
+}) {
+  const reduceMotion = useReducedMotion()
+  const { scrollY } = useScroll()
+  // Scrolling away, the name lags so the products pass in front of it.
+  const drift = useTransform(scrollY, [0, 700], [0, reduceMotion ? 0 : 150])
+  const { items, start } = useMemo(() => stageItems(categories), [categories])
+  const links = contactLinks(profile)
+  const hasSocial = Object.values(profile.socialLinks || {}).some(Boolean)
+  const rated = reviewsEnabled && reviewCount > 0
+
+  return (
+    <header className="sf-header v-header">
+      <div className={`v-window ${!searchOpen && (items.length || menuLoading) ? '' : 'is-bare'}`}>
+        <div className="v-topbar">
+          <div className="flex min-w-0 items-center gap-3">
+            {profile.logo && <img src={profile.logo} alt="" decoding="async" className="v-logo" />}
+            <OpenStatus isOpen={isOpen} className="v-status" />
+          </div>
+          <StorefrontTools searchOpen={searchOpen} onToggleSearch={onToggleSearch} className="v-tools" />
+        </div>
+        {/* While searching the window steps aside, so the field and its results
+            are what the customer sees. */}
+        {searchOpen ? (
+          <h1 dir="auto" className="v-name-small v-display">{businessName}</h1>
+        ) : (
+          <motion.div style={{ y: drift }} className="v-name-wrap">
+            <FittedName name={businessName} />
+          </motion.div>
+        )}
+        {searchOpen ? null : items.length ? (
+          <Stage key={items.map((item) => item.id).join()} items={items} start={start} onOpen={onOpen} onQuickAdd={onQuickAdd} />
+        ) : (
+          menuLoading && <StagePlaceholder />
+        )}
+      </div>
+
+      {!searchOpen && (profile.description || links.length > 0 || hasSocial || rated) && (
+        <div className="v-about">
+          {profile.description && (
+            <button type="button" onClick={onAbout} dir="auto" className="v-about-text line-clamp-3">
+              {profile.description}
+            </button>
+          )}
+          <div className="v-about-links">
+            {rated && (
+              <span className="v-link">
+                <Icon name="star" className="h-4 w-4" />
+                <b>{avgRating.toFixed(1)}</b> ({reviewCount})
+              </span>
+            )}
+            {links.map((link) => {
+              const content = (
+                <>
+                  <Icon name={link.icon} className="h-4 w-4 shrink-0" />
+                  <span dir={link.ltr ? 'ltr' : undefined}>{link.label}</span>
+                </>
+              )
+              return link.href ? (
+                <a key={link.key} href={link.href} target="_blank" rel="noopener noreferrer" className="v-link">
+                  {content}
+                </a>
+              ) : (
+                <span key={link.key} className="v-link">
+                  {content}
+                </span>
+              )
+            })}
+            {hasSocial && <SocialLinks links={profile.socialLinks} />}
+          </div>
+        </div>
+      )}
+    </header>
+  )
+}
+
+/* ── Category navigation ──────────────────────────────────────────────── */
+
+export function VitrineCategoryNav({ categories, activeId, onSelect }) {
+  const barRef = useActiveTabInView(activeId)
+  return (
+    <nav className="sf-category-nav v-nav">
+      <div ref={barRef} className="scrollbar-hide v-nav-row">
+        {categories.map((category) => {
+          const active = category.id === activeId
+          return (
+            <button
+              key={category.id}
+              type="button"
+              data-category-id={category.id}
+              onClick={() => onSelect(category.id)}
+              aria-current={active ? 'true' : undefined}
+              className={`v-nav-item v-display ${active ? 'is-active' : ''}`}
+            >
+              {category.image && (
+                <img src={category.image} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(category.imageFocus) }} />
+              )}
+              {category.name}
+            </button>
+          )
+        })}
+      </div>
+    </nav>
+  )
+}
+
+/* ── Products ─────────────────────────────────────────────────────────── */
+
+function Discount({ pct }) {
+  return (
+    <span className="v-discount v-display">
+      <bdi dir="ltr">-{pct}%</bdi>
+    </span>
+  )
+}
+
+function ProductCard({ item, onOpen, onQuickAdd, lead = false }) {
+  const { t } = useVerticalT()
+  const photoRef = useRef(null)
+  const [added, setAdded] = useState(false)
+  const { cover, focus, blocked, status, originalPrice, hasDiscount, discountPct } = itemState(item)
+
+  useEffect(() => {
+    if (!added) return undefined
+    const timer = window.setTimeout(() => setAdded(false), 1300)
+    return () => window.clearTimeout(timer)
+  }, [added])
+
+  const add = () => {
+    onQuickAdd(item)
+    if (hasOptions(item)) return // opens the sheet to choose; nothing added yet
+    setAdded(true)
+    flyToCart(photoRef.current)
+  }
+
+  return (
+    <div className={`v-card ${lead ? 'is-lead' : ''} ${blocked ? 'is-blocked' : ''}`}>
+      <button type="button" onClick={() => onOpen(item)} aria-label={item.name} className="v-card-open" />
+      <div className="v-photo">
+        {cover ? (
+          <img ref={photoRef} src={cover} alt="" loading="lazy" decoding="async" style={{ objectPosition: focusPosition(focus) }} />
+        ) : (
+          <span aria-hidden="true" className="v-letter v-display">{item.name.charAt(0)}</span>
+        )}
+        {hasDiscount && !blocked && <Discount pct={discountPct} />}
+        {status && (
+          <span className="v-state">{status === 'unavailable' ? t('public.unavailable') : t('public.outOfStock')}</span>
+        )}
+        {!blocked && (
+          <button
+            type="button"
+            onClick={add}
+            aria-label={t('public.quickAdd', { name: item.name })}
+            className={`v-add ${added ? 'is-added' : ''}`}
+          >
+            <Icon name={added ? 'check' : 'plus'} className="h-5 w-5" />
+          </button>
+        )}
+      </div>
+      <div className="v-card-text">
+        <h4 className="v-card-name line-clamp-2">
+          {item.brand && <span className="v-brand">{item.brand} </span>}
+          {item.name}
+        </h4>
+        <p className="v-price v-display">
+          <Price value={item.price} currency={item.currency} className="price-text" />
+          {hasDiscount && <Price value={originalPrice} currency={item.currency} className="v-was" />}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function Products({ items, layout, onOpen, onQuickAdd }) {
+  return (
+    <div
+      className={layout === 'rail' ? 'v-rail scrollbar-hide' : `v-grid ${layout === 'lead' ? 'has-lead' : ''}`}
+      // A category of two or three fills the row instead of leaving it half empty.
+      data-few={layout === 'grid' && items.length < 4 ? items.length : undefined}
+    >
+      {items.map((item, index) => (
+        <ProductCard
+          key={item.id}
+          item={item}
+          lead={layout === 'lead' && index === 0}
+          onOpen={onOpen}
+          onQuickAdd={onQuickAdd}
+        />
+      ))}
+    </div>
+  )
+}
+
+export function VitrineMenu({ categories, onOpen, onQuickAdd, searching }) {
+  const { t } = useVerticalT()
+  const sale = useMemo(() => (searching ? [] : saleItems(categories)), [categories, searching])
+  return (
+    <div className="v-menu">
+      {sale.length >= 2 && (
+        <section className="v-sale">
+          <h3 className="v-title v-display">{t('public.vitrine.sale')}</h3>
+          <Products items={sale.slice(0, 10)} layout="rail" onOpen={onOpen} onQuickAdd={onQuickAdd} />
+        </section>
+      )}
+      {categories.map((category, index) =>
+        // The menu loads in pages, so a category can be here before its items.
+        category.items.length ? (
+          <section key={category.id} id={`category-${category.id}`} className="v-section">
+            <h3 className="v-title v-display">{category.name}</h3>
+            <Products
+              items={category.items}
+              layout={sectionLayout(index, category.items.length, searching)}
+              onOpen={onOpen}
+              onQuickAdd={onQuickAdd}
+            />
+          </section>
+        ) : null,
+      )}
+    </div>
+  )
+}

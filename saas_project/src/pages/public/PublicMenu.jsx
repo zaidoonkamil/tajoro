@@ -18,6 +18,7 @@ import StorefrontNav from '../../components/public/StorefrontNav'
 import PoweredBy from '../../components/public/PoweredBy'
 import SplashScreen from '../../components/public/SplashScreen'
 import { RoyalCategoryNav, RoyalHeader, RoyalMenu } from '../../components/public/themes/RoyalTheme'
+import { VitrineCategoryNav, VitrineHeader, VitrineMenu } from '../../components/public/themes/VitrineTheme'
 import { ModernCategoryNav, ModernHeader, ModernMenu } from '../../components/public/themes/ModernTheme'
 import { KitCategoryNav, KitHeader, KitMenu } from '../../components/public/themes/ThemeKit'
 import {
@@ -39,6 +40,7 @@ import { themedPanelStyle } from '../../utils/themedPanel'
 import { publicService } from '../../services/publicService'
 import { buildWhatsAppUrl, formatOrderMessage, normalizeWhatsAppNumber } from '../../utils/order'
 import { translateApiError } from '../../utils/apiError'
+import { readableInk } from '../../utils/vitrine'
 
 /**
  * The storefront designs besides classic, which is written out inline below.
@@ -49,15 +51,17 @@ import { translateApiError } from '../../utils/apiError'
  */
 const KIT = { Header: KitHeader, CategoryNav: KitCategoryNav, Menu: KitMenu }
 const THEMES = {
+  vitrine: { Header: VitrineHeader, CategoryNav: VitrineCategoryNav, Menu: VitrineMenu },
   royal: { Header: RoyalHeader, CategoryNav: RoyalCategoryNav, Menu: RoyalMenu },
   modern: { Header: ModernHeader, CategoryNav: ModernCategoryNav, Menu: ModernMenu },
   ...Object.fromEntries(Object.keys(KIT_LAYOUTS).map((key) => [key, KIT])),
 }
 
-// Storefront accent when the merchant hasn't chosen their own colours — the
-// green the storefront has always shipped, so un-customised menus are unchanged.
-const STOREFRONT_ACCENT = '#16a34a'
-const STOREFRONT_SHADOW = '#15803d'
+// Storefront accent when the merchant hasn't chosen their own colours. Dark
+// enough for white text (4.8:1), since the buttons put white on it. Keep in
+// step with MerchantProfile's DEFAULT_ACCENT.
+const STOREFRONT_ACCENT = '#d9300a'
+const STOREFRONT_SHADOW = '#b32405'
 
 // Mirrors .public-storefront's own CSS defaults in index.css (dark, and
 // light-mode-uncustomised). Used as the fallback for the --storefront-
@@ -85,7 +89,7 @@ function StorefrontLoading({ message }) {
         <span
           aria-label={message}
           role="status"
-          className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-[var(--merchant-primary,#16a34a)] dark:border-white/15"
+          className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-[var(--merchant-primary,#d9300a)] dark:border-white/15"
         />
         <p className="text-sm font-bold text-slate-700 dark:text-slate-100">{message}</p>
       </div>
@@ -507,6 +511,8 @@ export default function PublicMenu() {
   const accentVars = {
     '--merchant-primary': profile.accentColor || STOREFRONT_ACCENT,
     '--merchant-shadow': profile.accentShadow || profile.accentColor || STOREFRONT_SHADOW,
+    // The ink that reads on that colour, for designs that paint with it.
+    '--merchant-on': readableInk(profile.accentColor || STOREFRONT_ACCENT),
     // Merchant-chosen background, independently per theme — undefined (not a
     // concrete colour) when they haven't customised that particular theme, so
     // `.public-storefront`'s own class-based default for it still applies
@@ -544,7 +550,7 @@ export default function PublicMenu() {
     <div
       translate="no"
       data-storefront-theme={themeKey}
-      className={`public-storefront sf-theme-${themeKey} ${kitLayout ? 'sf-kit' : ''} ${banners.length ? 'sf-has-banners' : ''} notranslate min-h-screen bg-slate-50`}
+      className={`public-storefront sf-theme-${themeKey} ${kitLayout || themeKey === 'vitrine' ? 'sf-kit' : ''} ${banners.length ? 'sf-has-banners' : ''} notranslate min-h-screen bg-slate-50`}
       style={accentVars}
     >
       {/* Header — three tiers instead of a loose column: identity (logo +
@@ -572,6 +578,10 @@ export default function PublicMenu() {
           }
           onAbout={() => setAboutOpen(true)}
           layout={kitLayout}
+          categories={categories}
+          menuLoading={menuLoading}
+          onOpen={setSelectedItem}
+          onQuickAdd={quickAdd}
           // The store's own first photo, with the framing the merchant chose —
           // never a banner: banners are drawn wide (2:1, often with text), and
           // the hero is tall on a phone, so one was cropped past recognition.
@@ -820,7 +830,7 @@ export default function PublicMenu() {
               <p className="mt-1 text-sm text-slate-500">{t('public.noResultsHint')}</p>
             </div>
           ) : Theme ? (
-            <Theme.Menu categories={displayCategories} onOpen={setSelectedItem} onQuickAdd={quickAdd} layout={kitLayout} />
+            <Theme.Menu categories={displayCategories} searching={searching} onOpen={setSelectedItem} onQuickAdd={quickAdd} layout={kitLayout} />
           ) : (
             <div className="space-y-8">
               {displayCategories.map((category) => (
