@@ -382,8 +382,176 @@ function BeautyMini() {
   )
 }
 
+function PerfumeMini() {
+  return (
+    <div aria-hidden="true" className="relative h-44 overflow-hidden bg-[color-mix(in_srgb,var(--pv-accent)_45%,#120b07)]">
+      <span className="absolute left-1/2 -translate-x-1/2 top-4 h-5 w-7 rounded-sm bg-[#1b1412]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-9 h-2 w-9 bg-[#d9b27c]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-11 h-24 w-24 rounded-[1.3rem_1.3rem_.5rem_.5rem] border-4 border-[color-mix(in_srgb,var(--pv-accent)_30%,#fff)] bg-[#f1ebe6]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-24 h-9 w-20 rounded-b bg-[var(--pv-accent)] opacity-70" />
+      <span className="absolute left-[8%] top-3 h-12 w-16 rounded-full bg-[#ffffff] opacity-25 blur-md" />
+      <span className="absolute left-1/2 flex -translate-x-1/2 items-center justify-center gap-1 bottom-3">
+        {[0, 1, 2, 3].map((dot) => (
+          <span key={dot} className="h-4 w-3.5 rounded-sm bg-[#ffffff]" />
+        ))}
+      </span>
+    </div>
+  )
+}
+
+function WomenMini() {
+  return (
+    <div aria-hidden="true" className="relative h-44 overflow-hidden bg-[color-mix(in_srgb,var(--pv-accent)_10%,#fff)]">
+      <span className="absolute inset-x-0 top-3 h-1.5 bg-[#c79a5e]" />
+      <span className="absolute bottom-4 left-0 top-4 w-9 rounded-b bg-[repeating-linear-gradient(90deg,var(--pv-shadow)_0,var(--pv-accent)_6px,var(--pv-shadow)_12px)]" />
+      <span className="absolute bottom-4 right-0 top-4 w-9 rounded-b bg-[repeating-linear-gradient(90deg,var(--pv-shadow)_0,var(--pv-accent)_6px,var(--pv-shadow)_12px)]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-7 h-24 w-[4.5rem] rounded-[9999px_9999px_.4rem_.4rem] border-4 border-[#d9b27c] bg-[#f4eeee]" />
+      <span className="absolute left-1/2 -translate-x-1/2 bottom-9 h-1 w-28 rounded-full bg-[#8b6233]" />
+      <span className="absolute left-1/2 flex -translate-x-1/2 items-center justify-center gap-1 bottom-3 gap-1.5">
+        {[0, 1, 2, 3].map((dot) => (
+          <span key={dot} className="h-5 w-4 rounded-sm bg-[#ffffff] shadow" />
+        ))}
+      </span>
+    </div>
+  )
+}
+
+function MenMini() {
+  return (
+    <div aria-hidden="true" className="relative h-44 overflow-hidden bg-[color-mix(in_srgb,var(--pv-accent)_18%,#12161b)]">
+      <span className="absolute left-1/2 -translate-x-1/2 top-4 h-24 w-20 bg-[#e9e6e1]" />
+      <span className="absolute inset-0 bg-[var(--pv-accent)] [clip-path:polygon(0_0,18%_0,50%_82%,50%_100%,0_100%)]" />
+      <span className="absolute inset-0 bg-[var(--pv-shadow)] [clip-path:polygon(100%_0,82%_0,50%_82%,50%_100%,100%_100%)]" />
+      <span className="absolute left-1/2 -translate-x-1/2 bottom-2 h-9 w-3 rounded-b-full bg-[#d9b27c]" />
+      <span className="absolute left-1/2 flex -translate-x-1/2 items-center justify-center gap-1 bottom-9">
+        {[0, 1, 2, 3].map((dot) => (
+          <span key={dot} className="h-4 w-4 rounded-full border-2 border-[#d9b27c] bg-[#f4f1ec]" />
+        ))}
+      </span>
+    </div>
+  )
+}
+
+function MobileMini() {
+  return (
+    <div aria-hidden="true" className="relative h-44 overflow-hidden bg-[linear-gradient(170deg,var(--pv-accent),var(--pv-shadow))]">
+      <span className="absolute left-1/2 -translate-x-1/2 top-1 h-40 w-40 rounded-full border border-[#ffffff] opacity-30" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-7 h-28 w-28 rounded-full border border-[#ffffff] opacity-40" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-4 h-36 w-[4.6rem] rounded-2xl border-4 border-[#15171c] bg-[#eef1f6]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-6 h-2 w-6 rounded-full bg-[#15171c]" />
+      <span className="absolute bottom-6 left-[10%] h-9 w-9 rounded-xl bg-[#ffffff] opacity-80" />
+      <span className="absolute bottom-6 right-[12%] h-8 w-6 rounded bg-[#15171c]" />
+      <span className="absolute left-1/2 flex -translate-x-1/2 items-center justify-center gap-1 bottom-7 rounded-full bg-[#ffffff] px-2 py-1 shadow">
+        {[0, 1, 2, 3].map((dot) => (
+          <span key={dot} className="h-4 w-4 rounded bg-[color-mix(in_srgb,var(--pv-accent)_45%,#fff)]" />
+        ))}
+      </span>
+    </div>
+  )
+}
+
+function JewelleryMini() {
+  return (
+    <div aria-hidden="true" className="relative h-44 overflow-hidden bg-[radial-gradient(circle_at_50%_40%,color-mix(in_srgb,var(--pv-accent)_60%,#180c12),color-mix(in_srgb,var(--pv-accent)_22%,#120a0e))]">
+      <span className="absolute left-1/2 -translate-x-1/2 top-3 h-24 w-24 bg-[#d9b27c] [clip-path:polygon(22%_0,78%_0,100%_22%,100%_78%,78%_100%,22%_100%,0_78%,0_22%)]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-[.95rem] h-[5.6rem] w-[5.6rem] bg-[#f7f3f0] [clip-path:polygon(22%_0,78%_0,100%_22%,100%_78%,78%_100%,22%_100%,0_78%,0_22%)]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-12 h-10 w-10 rounded-full border-4 border-[#d9b27c]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-8 h-5 w-5 rotate-45 bg-[var(--pv-accent)]" />
+      <span className="absolute left-1/2 -translate-x-1/2 bottom-4 h-14 w-28 rounded-b-lg border-t-2 border-[#d9b27c] bg-[var(--pv-accent)]" />
+      <span className="absolute left-1/2 flex -translate-x-1/2 items-center justify-center gap-1 bottom-8">
+        {[0, 1, 2, 3].map((dot) => (
+          <span key={dot} className="h-4 w-4 rounded-sm bg-[#f0dfc0]" />
+        ))}
+      </span>
+    </div>
+  )
+}
+
+function ToysMini() {
+  return (
+    <div aria-hidden="true" className="relative h-44 overflow-hidden bg-[color-mix(in_srgb,var(--pv-accent)_20%,#fff)]">
+      <span className="absolute left-3 top-6 h-8 w-8 rounded-full bg-[#ffc21a]" />
+      <span className="absolute right-2 top-12 h-10 w-10 rounded-full bg-[#7cc4f5]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-5 h-28 w-28 border-4 border-[var(--pv-accent)] bg-[#dff1fd]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-3 h-4 w-32 rounded bg-[var(--pv-accent)]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-7 h-4 w-1.5 bg-[#5f6470]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-11 h-14 w-14 rounded-full border-4 border-[var(--pv-accent)] bg-[#ffffff]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-10 h-2.5 w-5 bg-[#ffc21a]" />
+      <span className="absolute left-1/2 -translate-x-1/2 bottom-4 h-10 w-32 rounded-b-xl bg-[var(--pv-accent)] shadow-[0_4px_0_var(--pv-shadow)]" />
+      <span className="absolute left-1/2 flex -translate-x-1/2 items-center justify-center gap-1 bottom-7">
+        {[0, 1, 2, 3].map((dot) => (
+          <span key={dot} className="h-4 w-4 rounded-full bg-[#ffffff]" />
+        ))}
+      </span>
+    </div>
+  )
+}
+
+function SportsMini() {
+  return (
+    <div aria-hidden="true" className="relative h-44 overflow-hidden bg-[color-mix(in_srgb,var(--pv-accent)_22%,#0c0e12)]">
+      <span className="absolute -bottom-16 left-1/2 h-36 w-[130%] -translate-x-1/2 rounded-[50%] border-[16px] border-[var(--pv-accent)] outline outline-1 outline-[#ffffff]" />
+      <span className="absolute left-[36%] top-0 h-5 w-1 bg-[#6d7480]" />
+      <span className="absolute right-[36%] top-0 h-5 w-1 bg-[#6d7480]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-5 h-28 w-28 rounded bg-[#0a0b0e] ring-2 ring-[#3a3f49]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-7 h-20 w-24 bg-[color-mix(in_srgb,var(--pv-accent)_30%,#fff)]" />
+      <span className="absolute left-1/2 -translate-x-1/2 bottom-1 h-7 w-7 rounded-full border-2 border-[#17181b] bg-[radial-gradient(circle,#17181b_0_28%,#ffffff_30%)]" />
+      <span className="absolute left-1/2 flex -translate-x-1/2 items-center justify-center gap-1 bottom-12 z-10">
+        {[0, 1, 2, 3].map((dot) => (
+          <span key={dot} className="h-3 w-4 rounded-sm bg-[#ffcf33]" />
+        ))}
+      </span>
+    </div>
+  )
+}
+
+function GiftsMini() {
+  return (
+    <div aria-hidden="true" className="relative h-44 overflow-hidden bg-[radial-gradient(circle,color-mix(in_srgb,var(--pv-accent)_26%,#fff)_3px,transparent_4px)] bg-[length:22px_22px] [background-color:color-mix(in_srgb,var(--pv-accent)_12%,#fff)]">
+      <span className="absolute left-[20%] top-9 h-8 w-8 rounded-full border-4 border-[color-mix(in_srgb,var(--pv-accent)_55%,#fff)] bg-[var(--pv-accent)]" />
+      <span className="absolute right-[20%] top-9 h-8 w-8 rounded-full border-4 border-[color-mix(in_srgb,var(--pv-accent)_55%,#fff)] bg-[var(--pv-accent)]" />
+      <span className="absolute left-[18%] top-[4.2rem] h-8 w-8 rounded-full border-4 border-[color-mix(in_srgb,var(--pv-accent)_55%,#fff)] bg-[var(--pv-accent)]" />
+      <span className="absolute right-[18%] top-[4.2rem] h-8 w-8 rounded-full border-4 border-[color-mix(in_srgb,var(--pv-accent)_55%,#fff)] bg-[var(--pv-accent)]" />
+      <span className="absolute left-1/2 -translate-x-1/2 top-4 h-24 w-24 -rotate-3 rounded-xl border-4 border-[#ffffff] bg-[#efe6e6] shadow-md" />
+      <span className="absolute left-1/2 -translate-x-1/2 bottom-4 h-14 w-28 rounded-b-lg bg-[var(--pv-accent)]" />
+      <span className="absolute left-1/2 -translate-x-1/2 bottom-4 h-14 w-4 bg-[color-mix(in_srgb,var(--pv-accent)_24%,#fff)]" />
+      <span className="absolute left-1/2 flex -translate-x-1/2 items-center justify-center gap-1 bottom-8">
+        {[0, 1, 2, 3].map((dot) => (
+          <span key={dot} className="h-4 w-4 rounded-[50%_50%_50%_10%] bg-[#ffffff]" />
+        ))}
+      </span>
+    </div>
+  )
+}
+
+function BooksMini() {
+  return (
+    <div aria-hidden="true" className="relative h-44 overflow-hidden bg-[repeating-linear-gradient(to_bottom,#f3f5f8_0_14px,color-mix(in_srgb,var(--pv-accent)_30%,#fff)_14px_15px)]">
+      <span className="absolute left-1/2 -translate-x-1/2 top-7 h-[7.4rem] w-[9.4rem] rounded bg-[var(--pv-accent)]" />
+      <span className="absolute left-[calc(50%-4.4rem)] top-9 h-[6.4rem] w-[4.4rem] rounded-s bg-[linear-gradient(to_left,#ddd8cc,#fffdf6_18%)]" />
+      <span className="absolute left-1/2 top-9 h-[6.4rem] w-[4.4rem] rounded-e bg-[linear-gradient(to_right,#ddd8cc,#fffdf6_18%)]" />
+      <span className="absolute left-[calc(50%+.7rem)] top-11 h-20 w-12 bg-[color-mix(in_srgb,var(--pv-accent)_40%,#fff)]" />
+      <span className="absolute bottom-3 right-[8%] h-20 w-3 rotate-[24deg] rounded-t bg-[var(--pv-accent)]" />
+      <span className="absolute left-[calc(50%-3.9rem)] top-12 grid grid-cols-2 gap-1.5">
+        {[0, 1, 2, 3].map((dot) => (
+          <span key={dot} className="h-7 w-6 bg-[color-mix(in_srgb,var(--pv-accent)_30%,#fff)] shadow" />
+        ))}
+      </span>
+    </div>
+  )
+}
+
 const KIT_MINIATURES = {
   beauty: BeautyMini,
+  perfume: PerfumeMini,
+  women: WomenMini,
+  men: MenMini,
+  mobile: MobileMini,
+  jewellery: JewelleryMini,
+  toys: ToysMini,
+  sports: SportsMini,
+  gifts: GiftsMini,
+  books: BooksMini,
   pure: PureMini,
   cafe: CafeMini,
   neon: NeonMini,

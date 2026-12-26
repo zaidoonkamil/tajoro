@@ -1,0 +1,54 @@
+/* Phones (Mobile.jsx): glass, signal and charge. */
+html .public-storefront.tr-store.sf-theme-mobile {
+  --t-display: 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+  --hero: linear-gradient(165deg, color-mix(in srgb, var(--tone) 88%, white), var(--tone) 45%, color-mix(in srgb, var(--tone) 66%, black));
+  --hero-ink: var(--v-on); --hero-muted: color-mix(in srgb, var(--v-on) 70%, transparent); --hero-price: var(--v-on);
+  --buy: var(--v-on); --buy-ink: var(--tone);
+  --shape-a: 1.7rem; --nav-shape: .9rem; --add-shape: 1rem; --photo: 4 / 5; --name-size: .8;
+}
+.sf-theme-mobile .tr-topbar { background: color-mix(in srgb, var(--tone) 90%, white); }
+.sf-theme-mobile .tr-stage > .tr-prop { --tone: color-mix(in srgb, var(--merchant-primary) 40%, white); }
+.sf-theme-mobile .tr-stage > .tr-prop { bottom: 6%; }
+
+/* Signal goes out behind the phone. */
+.mb-signal { position: absolute; top: 46%; left: 50%; }
+.mb-signal > i { position: absolute; width: calc(var(--c) * 2.1); aspect-ratio: 1; margin: calc(var(--c) * -1.05); border-radius: 50%; border: 2px solid var(--hero-ink); opacity: 0; animation: mb-ping 4.2s linear infinite; }
+.mb-signal > i:nth-child(2) { animation-delay: 1.4s; }
+.mb-signal > i:nth-child(3) { animation-delay: 2.8s; }
+@keyframes mb-ping { 0% { transform: scale(.25); opacity: .55; } 100% { transform: scale(1); opacity: 0; } }
+
+.mb-phone { position: relative; z-index: 2; width: calc(var(--c) * .74); height: calc(var(--c) * 1.42); padding: calc(var(--c) * .028); border-radius: calc(var(--c) * .13); background: #0c0c10; box-shadow: inset 0 0 0 .14rem #55555f, 0 2rem 3rem -1.2rem rgb(0 0 0 / .65); transform: perspective(60rem) rotateY(calc(var(--lean, 0deg) * 1.2)) rotateX(0deg); transition: transform .5s cubic-bezier(.2, 1.6, .4, 1); }
+.tr-stage:not(.is-ready) .mb-phone { transform: perspective(60rem) rotateX(24deg) translateY(6%); }
+.mb-phone::after { content: ''; position: absolute; top: 24%; right: -.2rem; width: .22rem; height: 13%; border-radius: 0 .2rem .2rem 0; background: #55555f; }
+.tr-window.mb-screen { width: 100%; height: 100%; border-radius: calc(var(--c) * .105); }
+.sf-theme-mobile .tr-reflection { transform: translateX(calc(var(--from) * 100%)); }
+.sf-theme-mobile .tr-reflection.is-shown { transform: none; }
+.mb-island { position: absolute; z-index: 4; top: calc(var(--c) * .055); left: 50%; width: calc(var(--c) * .21); height: calc(var(--c) * .058); border-radius: 9999px; background: #0c0c10; translate: -50% 0; }
+/* It springs wide at each change, as a phone's does for news. */
+[data-turn] .mb-island { animation: mb-news-a .8s cubic-bezier(.3, 1.4, .4, 1); }
+[data-turn='0'] .mb-island { animation-name: mb-news-b; }
+@keyframes mb-news-a { 40% { width: calc(var(--c) * .42); height: calc(var(--c) * .08); } }
+@keyframes mb-news-b { 40% { width: calc(var(--c) * .42); height: calc(var(--c) * .08); } }
+.mb-lock { position: absolute; z-index: 3; inset: calc(var(--c) * .028); display: grid; align-content: center; justify-items: center; gap: .8rem; border-radius: calc(var(--c) * .105); color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--merchant-primary) 60%, #101018), #0c0c14); transition: translate .8s cubic-bezier(.7, 0, .2, 1), opacity .5s ease .4s; }
+.mb-lock > .tr-crest { width: calc(var(--c) * .24); aspect-ratio: 1; font-size: 2.6rem; }
+.mb-lock > b.tr-crest { border-radius: 28%; background: rgb(255 255 255 / .16); }
+.mb-lock > b:not(.tr-crest) { max-width: 90%; text-align: center; font-size: 1.1rem; }
+.mb-lock > i { position: absolute; bottom: 1rem; width: 34%; height: .25rem; border-radius: 9999px; background: #fff; animation: mb-hint 1.2s ease-in-out infinite; }
+@keyframes mb-hint { 50% { translate: 0 -.6rem; } }
+.is-ready .mb-lock { translate: 0 -104%; opacity: 0; pointer-events: none; }
+.mb-dock { position: absolute; z-index: 4; inset-inline: calc(var(--c) * -.07); bottom: calc(var(--c) * .075); padding: calc(var(--c) * .028); border-radius: calc(var(--c) * .09); background: rgb(255 255 255 / .82); box-shadow: 0 .7rem 1.4rem -.6rem rgb(0 0 0 / .5); }
+.mb-dock > .tr-choice { width: calc(var(--c) * .138); border-radius: 27%; }
+.is-ready .mb-dock > .tr-choice[aria-pressed='true'] { scale: 1.12; translate: 0 -16%; box-shadow: 0 0 0 .16rem var(--merchant-primary); }
+
+/* Names charge up. */
+.sf-theme-mobile .mb-charge { border-radius: 1.1rem; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .28), transparent) 0 0 / 40% 100% no-repeat, var(--tone); }
+.mb-charge[data-in] { animation: mb-flow 2.6s linear .8s 2; }
+@keyframes mb-flow { from { background-position: -80% 0, 0 0; } to { background-position: 180% 0, 0 0; } }
+.sf-theme-mobile .tr-title::after { content: ''; position: absolute; top: 30%; height: 40%; width: .42rem; inset-inline-end: -.7rem; border-radius: 0 .3rem .3rem 0; background: var(--tone); }
+
+/* Photos are screens. */
+.sf-theme-mobile :is(.tr-card, .tr-feature) .tr-photo { border: .32rem solid var(--case); background-clip: padding-box; }
+.sf-theme-mobile :is(.tr-card, .tr-feature) .tr-frame::after { content: ''; position: absolute; z-index: 3; top: .75rem; left: 50%; width: 2.4rem; height: .62rem; border-radius: 9999px; background: var(--case); translate: -50% 0; }
+.sf-theme-mobile .tr-discount { border-radius: .5rem; }
+.sf-theme-mobile .tr-bought { inset: auto 0 0; top: auto; left: 0; width: 100%; height: 100%; rotate: 0deg; opacity: .82; animation: mb-fill 1.3s ease both; }
+@keyframes mb-fill { 0% { clip-path: inset(100% 0 0); } 55% { clip-path: inset(0); opacity: .82; } 100% { clip-path: inset(0); opacity: 0; } }

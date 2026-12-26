@@ -1,0 +1,45 @@
+/* Men's clothes (Men.jsx): charcoal cloth, a zip, a tailor's tape. */
+html .public-storefront.tr-store.sf-theme-men {
+  --t-display: 'Kufam', 'Cairo', sans-serif;
+  --cloth: color-mix(in srgb, var(--tone) 22%, #1a1c20);
+  --hero: repeating-linear-gradient(90deg, transparent 0 1.35rem, rgb(255 255 255 / .05) 1.35rem calc(1.35rem + 1px)), var(--cloth);
+  --hero-ink: #f6f5f2; --hero-muted: #a9abb0; --hero-price: #fff;
+  --buy: #f6f5f2; --buy-ink: #17181b; --buy-shape: .3rem;
+  --shape-a: .35rem 2.6rem .35rem .35rem; --shape-b: 2.6rem .35rem .35rem .35rem;
+  --nav-shape: .3rem; --add-shape: .45rem; --step: 0rem; --name-size: .92;
+}
+.sf-theme-men .tr-name { font-weight: 700; }
+.sf-theme-men .tr-stage { height: calc(var(--c) * 1.5); align-content: start; }
+.sf-theme-men .tr-stage > .tr-prop { z-index: 4; bottom: 10%; }
+.mn-chest { position: relative; z-index: 2; }
+.tr-window.mn-window { width: calc(var(--c) * .98); aspect-ratio: 1 / 1.16; border-radius: .4rem; box-shadow: 0 1.6rem 2.2rem -1rem rgb(0 0 0 / .7); transform: perspective(60rem) rotateY(calc(var(--lean, 0deg) * .8)); transition: transform .4s cubic-bezier(.2, 1.6, .4, 1); }
+
+/* The jacket: each front is cut back from the zip as it runs down. */
+.mn-front { position: absolute; z-index: 3; top: -.4rem; bottom: -1rem; width: calc(50vw + 1px); pointer-events: none; background: linear-gradient(90deg, rgb(0 0 0 / .3), transparent 30% 80%, rgb(255 255 255 / .1)), repeating-linear-gradient(135deg, rgb(255 255 255 / .06) 0 1px, transparent 1px 7px), color-mix(in srgb, var(--tone) 72%, #15161a); transition: clip-path 1.15s cubic-bezier(.55, .05, .3, 1) .12s; }
+.mn-front.is-left { left: calc(50% - 50vw); clip-path: polygon(0 0, 100% 0, 100% 72%, 100% 100%, 0 100%); }
+.mn-front.is-right { left: 50%; clip-path: polygon(100% 0, 0 0, 0 72%, 0 100%, 100% 100%); scale: 1; }
+.is-ready > .mn-front.is-left { clip-path: polygon(0 0, 1% 0, 26% 62%, 100% 100%, 0 100%); }
+.is-ready > .mn-front.is-right { clip-path: polygon(100% 0, 99% 0, 74% 62%, 0 100%, 100% 100%); }
+.mn-teeth { position: absolute; z-index: 4; top: -.4rem; bottom: -1rem; left: calc(50% - .45rem); width: .9rem; background: repeating-linear-gradient(to bottom, #e3c08a 0 .22rem, #70501f .22rem .44rem); transition: clip-path 1.05s cubic-bezier(.5, .05, .4, 1); clip-path: inset(0); }
+.is-ready > .mn-teeth { clip-path: inset(100% 0 0 0); }
+.mn-pull { position: absolute; z-index: 5; top: 0; left: calc(50% - .8rem); width: 1.6rem; height: 3.4rem; border-radius: .4rem .4rem .8rem .8rem; background: radial-gradient(circle at 50% 78%, #2b1d0c 0 .3rem, transparent .33rem), linear-gradient(90deg, #a87c46, #f7e0b6 40%, #a87c46); box-shadow: 0 .4rem .7rem rgb(0 0 0 / .4); transition: top 1.05s cubic-bezier(.5, .05, .4, 1); }
+.is-ready > .mn-pull { top: calc(100% - 1.2rem); animation: mn-dangle 1.2s ease-out 1s; transform-origin: 50% 0; }
+@keyframes mn-dangle { 25% { rotate: 24deg; } 50% { rotate: -16deg; } 75% { rotate: 8deg; } }
+.mn-buttons { position: absolute; z-index: 6; bottom: calc(var(--c) * .07); }
+.mn-buttons > .tr-choice { border-radius: 50%; border: .16rem solid #17181b; box-shadow: 0 0 0 .13rem #d9b27c; }
+.is-ready .mn-buttons > .tr-choice[aria-pressed='true'] { box-shadow: 0 0 0 .28rem #fff; }
+
+/* Names sit on a tailor's tape that is pulled out across the page. */
+.sf-theme-men .mn-tape { background: linear-gradient(var(--v-on) 0 0) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, var(--v-on) 0 2px, transparent 2px 2.5rem) 0 100% / 100% .85rem no-repeat, repeating-linear-gradient(90deg, var(--v-on) 0 1px, transparent 1px .5rem) 0 100% / 100% .45rem no-repeat, var(--tone); }
+.sf-theme-men .tr-title > span { padding-bottom: .85rem; }
+
+/* Photos are buttoned to the page by a stitched corner. */
+.sf-theme-men :is(.tr-card, .tr-feature) .tr-frame::after { content: ''; position: absolute; z-index: 3; inset: .5rem; border: 1.5px dashed rgb(255 255 255 / .75); border-radius: .2rem; pointer-events: none; mix-blend-mode: difference; opacity: .55; }
+.sf-theme-men .tr-bought { top: 0; left: calc(50% - .5rem); width: 1rem; height: 100%; rotate: 0deg; background: repeating-linear-gradient(to bottom, #e3c08a 0 .22rem, #70501f .22rem .44rem); box-shadow: 0 0 0 4rem color-mix(in srgb, var(--tone) 72%, transparent); animation: mn-zip 1.3s cubic-bezier(.5, 0, .2, 1) both; }
+@keyframes mn-zip { 0% { clip-path: inset(0 -20rem 100%); } 40%, 70% { clip-path: inset(0 -20rem 0); opacity: 1; } 100% { clip-path: inset(0 -20rem 0); opacity: 0; } }
+@media (min-width: 900px) {
+  .mn-front { width: calc(50% + 2vw + 1px); }
+  .mn-front.is-left { left: -2vw; }
+}
+/* Clear of the zip's pull, which hangs below the stage. */
+@media (max-width: 899px) { .sf-theme-men .tr-caption { margin-top: 2.7rem; } }

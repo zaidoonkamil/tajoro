@@ -1,0 +1,32 @@
+/* Cosmetics (Beauty.jsx): a powder compact, strokes of lipstick. */
+html .public-storefront.tr-store.sf-theme-beauty {
+  --t-display: 'Marhey', 'Cairo', sans-serif;
+  /* Photos cut like the tip of a lipstick. */
+  --shape-a: 84% 16% 1.1rem 1.1rem / 34% 11% 1.1rem 1.1rem;
+  --shape-b: 16% 84% 1.1rem 1.1rem / 11% 34% 1.1rem 1.1rem;
+  --buy-shape: 1.7rem .6rem 1.7rem .6rem;
+  --nav-shape: 46% 12% 38% 9% / 62% 34% 70% 30%;
+}
+.sf-theme-beauty .tr-buy:hover { border-radius: .6rem 1.7rem .6rem 1.7rem; }
+.sf-theme-beauty .tr-nav-mark { background: linear-gradient(transparent 22%, rgb(255 255 255 / .16) 24% 30%, transparent 33% 62%, rgb(255 255 255 / .12) 64% 68%, transparent 71%), var(--tone); }
+
+.bt-smear { display: block; color: var(--tone); }
+[dir='rtl'] .tr-section:not(.is-flipped) .bt-smear, [dir='ltr'] .is-flipped .bt-smear { transform: scaleX(-1); }
+.sf-theme-beauty .tr-title > .bt-smear { clip-path: inset(-10% 0); }
+[data-live='shop'] .sf-theme-beauty .bt-smear[data-tr-mark]:not([data-in]) { clip-path: inset(-10% 100% -10% 0); }
+.sf-theme-beauty .tr-bought { background: none; }
+.bt-stroke { position: absolute; top: 24%; left: 50%; width: calc(100vw + 5rem); height: 50%; margin-left: calc(-50vw - 2.5rem); rotate: -9deg; }
+@media (min-width: 900px) { .bt-stroke { width: 78vw; left: auto; inset-inline-end: -12vw; margin: 0; } }
+
+.bt-compact { position: relative; z-index: 2; width: var(--c); perspective: calc(var(--c) * 3.4); translate: 0 -24%; transition: translate 1.1s cubic-bezier(.3, 1.2, .4, 1); }
+.is-ready > .bt-compact { translate: none; }
+.bt-lid { position: relative; z-index: 2; width: var(--c); height: var(--c); transform-style: preserve-3d; transform-origin: 50% 100%; transform: rotateX(-114deg); transition: transform 1.1s cubic-bezier(.3, 1.35, .5, 1); }
+.is-ready .bt-lid { transform: rotateX(0deg) rotateY(var(--lean, 0deg)); }
+.bt-lid-top, .bt-lid > .tr-window { position: absolute; inset: 0; border-radius: 9999px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.bt-lid-top { display: grid; place-items: center; transform: rotateX(180deg); font-size: calc(var(--c) * .4); color: #d9b27c; background: radial-gradient(circle at 50% 80%, #453a3d, #171113 70%); box-shadow: inset 0 0 0 .3rem #d9b27c; }
+.bt-lid-top > img { width: 34%; aspect-ratio: 1; }
+.bt-lid > .tr-window { border: calc(var(--c) * .026) solid #d9b27c; outline: calc(var(--c) * .034) solid #1b1517; box-shadow: 0 1.6rem 2.6rem -1rem rgb(0 0 0 / .45); }
+/* The pans, seen from the front: the compact's lower half lies away from us. */
+.bt-base { position: relative; z-index: 1; width: 108%; height: calc(var(--c) * .4); margin: calc(var(--c) * -.045) -4% 0; padding: 0 6% 1%; border-radius: 50%; background: radial-gradient(ellipse at 50% 34%, #4a3e41, #1f181a 72%); box-shadow: inset 0 0 0 .16rem #d9b27c, 0 .55rem 0 #100b0d, 0 1.7rem 1.5rem -.5rem rgb(0 0 0 / .4); }
+.bt-base > .tr-choice { border-radius: 9999px; translate: 0 calc(var(--rise) * -9%); box-shadow: 0 0 0 2px rgb(255 255 255 / .22); }
+.is-ready .bt-base > .tr-choice[aria-pressed='true'] { box-shadow: 0 0 0 2px #1b1517, 0 0 0 4.5px #d9b27c; }

@@ -2,12 +2,12 @@ import { useEffect } from 'react'
 import { motionReduced } from '../utils/confetti'
 
 /**
- * The beauty design's own answer to scrolling: --p on each [data-b-prop] runs
- * 0 to 1 as it crosses the screen, which twists the lipstick up, lifts the
- * polish brush and so on (beauty.css), and [data-b-smear] is painted on arrival.
- * Everything else that moves is shared: hooks/useShopMotion.js.
+ * What the trade designs add to scrolling: --p on each [data-tr-prop] runs 0 to
+ * 1 as it crosses the screen, which works the objects at the sides (trade.css),
+ * and each [data-tr-mark] behind a heading is drawn on arrival. Everything else
+ * that moves is shared: hooks/useShopMotion.js.
  */
-export function useBeautyMotion(rootRef) {
+export function useTradeMotion(rootRef) {
   useEffect(() => {
     const root = rootRef.current
     if (!root || motionReduced() || !('IntersectionObserver' in window)) return undefined
@@ -31,11 +31,11 @@ export function useBeautyMotion(rootRef) {
     const near = new IntersectionObserver(
       (entries) => {
         for (const { target, isIntersecting } of entries) {
-          if (target.matches('[data-b-prop]')) {
+          if (target.matches('[data-tr-prop]')) {
             if (isIntersecting) props.add(target)
             else props.delete(target)
           } else if (isIntersecting) {
-            for (const smear of target.querySelectorAll(':scope > [data-b-smear]')) smear.dataset.in = ''
+            for (const mark of target.querySelectorAll(':scope > [data-tr-mark]')) mark.dataset.in = ''
             near.unobserve(target)
           }
         }
@@ -44,13 +44,12 @@ export function useBeautyMotion(rootRef) {
       { rootMargin: '0px 0px -8% 0px' },
     )
     const survey = () => {
-      for (const mark of root.querySelectorAll('[data-b-prop], [data-b-smear]')) {
-        if (known.has(mark)) continue
-        known.add(mark)
-        // An unpainted stroke is clipped to nothing, which never counts as on
-        // screen: watch what it is painted on.
-        const element = mark.matches('[data-b-smear]') ? mark.parentElement : mark
-        near.observe(element)
+      for (const found of root.querySelectorAll('[data-tr-prop], [data-tr-mark]')) {
+        if (known.has(found)) continue
+        known.add(found)
+        // An undrawn mark is clipped to nothing, which never counts as on
+        // screen: watch what it is drawn on.
+        near.observe(found.matches('[data-tr-mark]') ? found.parentElement : found)
       }
     }
     survey()

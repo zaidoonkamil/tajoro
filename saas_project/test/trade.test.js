@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BEAUTY_PROPS, featureCount, propFor, shadesOf } from '../src/utils/beauty.js'
+import { featureCount, shadesOf, tradeLayout } from '../src/utils/trade.js'
 
 test('shadesOf: the option colours in order, without repeats, and how many are left out', () => {
   const item = {
@@ -25,7 +25,11 @@ test('featureCount: always leaves an even number for the grid', () => {
   assert.equal(featureCount(7, true), 0)
 })
 
-test('propFor: goes round the objects', () => {
-  assert.equal(propFor(0), 'lipstick')
-  assert.equal(propFor(BEAUTY_PROPS.length), 'lipstick')
+test('tradeLayout: goes round the layouts, and a rail needs the products to fill it', () => {
+  const layouts = ['sides', 'rail']
+  assert.equal(tradeLayout(layouts, 0, 6), 'sides')
+  assert.equal(tradeLayout(layouts, 1, 6), 'rail')
+  assert.equal(tradeLayout(layouts, 1, 2), 'sides')
+  assert.equal(tradeLayout(layouts, 1, 40), 'sides')
+  assert.equal(tradeLayout(layouts, 1, 6, true), 'grid')
 })

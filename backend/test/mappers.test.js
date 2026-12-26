@@ -232,7 +232,7 @@ test('normalizeI18n output round-trips through pickI18n', () => {
 })
 
 test('storefront theme: a known key passes, anything else is the default design', () => {
-  assert.equal(STOREFRONT_THEMES.length, 12)
+  assert.equal(STOREFRONT_THEMES.length, 21)
   assert.equal(STOREFRONT_THEMES[0], 'vitrine')
   assert.equal(normalizeStorefrontTheme('royal'), 'royal')
   assert.equal(normalizeStorefrontTheme('modern'), 'modern')

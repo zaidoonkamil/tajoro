@@ -21,10 +21,11 @@ import PoweredBy from '../../components/public/PoweredBy'
 import SplashScreen from '../../components/public/SplashScreen'
 import { RoyalCategoryNav, RoyalHeader, RoyalMenu } from '../../components/public/themes/RoyalTheme'
 import { VitrineCategoryNav, VitrineHeader, VitrineMenu } from '../../components/public/themes/VitrineTheme'
-import { BeautyCategoryNav, BeautyHeader, BeautyMenu } from '../../components/public/themes/BeautyTheme'
+import { TRADE_DESIGNS } from '../../components/public/themes/trade'
 import { ModernCategoryNav, ModernHeader, ModernMenu } from '../../components/public/themes/ModernTheme'
 import { KitCategoryNav, KitHeader, KitMenu } from '../../components/public/themes/ThemeKit'
 import {
+  DEFAULT_STOREFRONT_THEME,
   KIT_LAYOUTS,
   OWN_ENTRANCE_THEMES,
   SCROLL_SPY_OFFSETS,
@@ -58,7 +59,6 @@ import { readableInk } from '../../utils/vitrine'
 const KIT = { Header: KitHeader, CategoryNav: KitCategoryNav, Menu: KitMenu }
 const THEMES = {
   vitrine: { Header: VitrineHeader, CategoryNav: VitrineCategoryNav, Menu: VitrineMenu },
-  beauty: { Header: BeautyHeader, CategoryNav: BeautyCategoryNav, Menu: BeautyMenu },
   royal: { Header: RoyalHeader, CategoryNav: RoyalCategoryNav, Menu: RoyalMenu },
   modern: { Header: ModernHeader, CategoryNav: ModernCategoryNav, Menu: ModernMenu },
   ...Object.fromEntries(Object.keys(KIT_LAYOUTS).map((key) => [key, KIT])),
@@ -142,8 +142,28 @@ export default function PublicMenu() {
   const [aboutOpen, setAboutOpen] = useState(false)
   const [showInitialLoading, setShowInitialLoading] = useState(false)
   // The merchant's chosen design ('classic' until they pick one).
-  const themeKey = normalizeStorefrontTheme(profile?.storefrontTheme)
-  const Theme = THEMES[themeKey] ?? null
+  const chosenTheme = normalizeStorefrontTheme(profile?.storefrontTheme)
+  // A design made for one trade is downloaded once we know the store wears it.
+  // If that fails (a lost line, or a file replaced by a new release) the store
+  // opens in the default design rather than not at all.
+  const [trade, setTrade] = useState({})
+  useEffect(() => {
+    const load = TRADE_DESIGNS[chosenTheme]
+    if (!load) return undefined
+    let gone = false
+    load().then(
+      (module) => !gone && setTrade({ key: chosenTheme, design: module.default }),
+      () => !gone && setTrade({ key: chosenTheme, design: null }),
+    )
+    return () => {
+      gone = true
+    }
+  }, [chosenTheme])
+  const isTrade = Boolean(TRADE_DESIGNS[chosenTheme])
+  const dressing = isTrade && trade.key !== chosenTheme
+  const wearsTrade = isTrade && Boolean(trade.design) && !dressing
+  const themeKey = isTrade && !dressing && !trade.design ? DEFAULT_STOREFRONT_THEME : chosenTheme
+  const Theme = wearsTrade ? trade.design : THEMES[themeKey] ?? null
   const kitLayout = KIT_LAYOUTS[themeKey] ?? null
   // Keyed by store, so moving to another storefront shows that one's screen.
   const [splashDismissed, setSplashDismissed] = useState(() => ({ [merchantId]: splashSeen(merchantId) }))
@@ -323,7 +343,8 @@ export default function PublicMenu() {
     // Where a section's heading must reach before it counts as current: just
     // under that theme's sticky bar (classic's scrolls away).
     const spyOffset =
-      SCROLL_SPY_OFFSETS[themeKey] ?? (KIT_LAYOUTS[themeKey] ? SCROLL_SPY_OFFSETS.kit : SCROLL_SPY_OFFSETS.classic)
+      SCROLL_SPY_OFFSETS[themeKey] ??
+      SCROLL_SPY_OFFSETS[TRADE_DESIGNS[themeKey] ? 'trade' : KIT_LAYOUTS[themeKey] ? 'kit' : 'classic']
     let frame = 0
     const sync = () => {
       frame = 0
@@ -485,6 +506,8 @@ export default function PublicMenu() {
     )
   }
 
+  if (dressing && !suspended) return <StorefrontLoading message={t('public.loadingMenu')} />
+
   // Suspended merchant: show a friendly notice instead of the menu/cart.
   if (suspended) {
     const name = profile.businessName
@@ -565,7 +588,7 @@ export default function PublicMenu() {
     <div
       translate="no"
       data-storefront-theme={themeKey}
-      className={`public-storefront sf-theme-${themeKey} ${kitLayout || OWN_ENTRANCE_THEMES.includes(themeKey) ? 'sf-kit' : ''} ${banners.length ? 'sf-has-banners' : ''} notranslate min-h-screen bg-slate-50`}
+      className={`public-storefront sf-theme-${themeKey} ${kitLayout || OWN_ENTRANCE_THEMES.includes(themeKey) ? 'sf-kit' : ''} ${wearsTrade ? 'tr-store' : ''} ${banners.length ? 'sf-has-banners' : ''} notranslate min-h-screen bg-slate-50`}
       style={accentVars}
     >
       {/* Some designs open in their own way, and a welcome screen is already

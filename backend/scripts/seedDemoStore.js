@@ -9,7 +9,8 @@ import { DEMO_STORES } from '../db/demo/stores.js'
 
 /**
  * Creates the demo shops described in db/demo/stores.js (fashion, electronics,
- * beauty, home, makeup) — logo, colours, hours, delivery zones, products with photos,
+ * beauty, home, and one for each trade design) — logo, colours, hours, delivery
+ * zones, products with photos,
  * discounts, options, a sold-out item and reviews — to try the storefront on
  * and to show to prospective merchants.
  *

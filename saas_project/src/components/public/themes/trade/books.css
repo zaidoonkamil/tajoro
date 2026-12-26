@@ -1,0 +1,46 @@
+/* Books and stationery (Books.jsx): ruled paper, tape and a highlighter. */
+html .public-storefront.tr-store.sf-theme-books {
+  --t-display: 'Noto Naskh Arabic', 'Cairo', serif;
+  --sheet: color-mix(in srgb, var(--tone) 5%, #fdfdfb); --rule: color-mix(in srgb, var(--tone) 20%, #dfe5ee);
+  --hero: linear-gradient(90deg, transparent calc(50% - 1px), transparent 0), repeating-linear-gradient(to bottom, transparent 0 calc(2rem - 1px), var(--rule) calc(2rem - 1px) 2rem), var(--sheet);
+  --mark-ink: var(--t-ink); --shape-a: .25rem; --buy-shape: .5rem; --nav-shape: .6rem .6rem 0 0; --add-shape: .5rem; --name-size: .92;
+}
+html[data-theme='dark'] .public-storefront.tr-store.sf-theme-books { --sheet: color-mix(in srgb, var(--tone) 14%, #14161a); --rule: rgb(255 255 255 / .08); }
+.sf-theme-books .tr-topbar { background: var(--sheet); }
+.sf-theme-books .tr-nav-mark { inset: .35rem 0 -.6rem; }
+
+.bk-book { position: relative; z-index: 2; width: calc(var(--c) * 1.3); height: calc(var(--c) * .92); margin-block: calc(var(--c) * .14) calc(var(--c) * .2); perspective: calc(var(--c) * 4); rotate: calc(-3deg + var(--lean, 0deg) * .3); translate: -25% 0; transition: translate 1.1s cubic-bezier(.4, 0, .2, 1), rotate .5s cubic-bezier(.2, 1.7, .4, 1); direction: ltr; }
+.is-ready .bk-book { translate: none; }
+/* The right-hand page: a stack of sheets with the product pasted on the top one. */
+.bk-pages { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; border-radius: .1rem .5rem .5rem .1rem; background: linear-gradient(90deg, rgb(0 0 0 / .22), transparent 12%), #fffdf6; box-shadow: .22rem .22rem 0 #efe9da, .44rem .44rem 0 #fffdf6, .66rem .66rem 0 #e6dfcd, .9rem .9rem 0 .1rem color-mix(in srgb, var(--tone) 80%, black), 1.6rem 2.2rem 2.4rem -.6rem rgb(0 0 0 / .4); }
+.tr-window.bk-plate { position: absolute; left: 53.5%; top: 5%; width: 43%; height: 90%; border-radius: .2rem; box-shadow: 0 0 0 1px rgb(0 0 0 / .08); }
+/* The page that turns at each change. */
+.bk-leaf { position: absolute; z-index: 3; left: 50%; top: 0; width: 50%; height: 100%; border-radius: .1rem .5rem .5rem .1rem; background: linear-gradient(90deg, rgb(0 0 0 / .2), transparent 20%), repeating-linear-gradient(to bottom, transparent 0 calc(1.1rem - 1px), var(--rule) calc(1.1rem - 1px) 1.1rem), #fffdf6; transform-origin: 0 50%; transform: rotateY(-180deg); visibility: hidden; pointer-events: none; }
+.is-ready[data-turn] .bk-leaf { animation: bk-turn-a .95s cubic-bezier(.45, .05, .4, 1); }
+.is-ready[data-turn='0'] .bk-leaf { animation-name: bk-turn-b; }
+@keyframes bk-turn-a { from { transform: rotateY(0); visibility: visible; } to { transform: rotateY(-180deg); visibility: visible; } }
+@keyframes bk-turn-b { from { transform: rotateY(0); visibility: visible; } to { transform: rotateY(-180deg); visibility: visible; } }
+.bk-plate .tr-reflection { transform: none; transition: opacity .15s ease; }
+/* The cover lies on that page until the shop opens; inside it are the choices. */
+.bk-cover { position: absolute; z-index: 4; left: 0; top: 0; width: 50%; height: 100%; transform-style: preserve-3d; transform-origin: 100% 50%; transform: rotateY(180deg); transition: transform 1.25s cubic-bezier(.5, .05, .25, 1); }
+.is-ready .bk-cover { transform: none; }
+.bk-front, .bk-inside { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.bk-front { inset: -.3rem 0 -.7rem -.6rem; display: grid; place-items: center; border-radius: .7rem .2rem .2rem .7rem; font-size: calc(var(--c) * .28); color: var(--v-on); background: linear-gradient(90deg, transparent 88%, rgb(0 0 0 / .25) 90%, transparent 94%), var(--tone); box-shadow: inset 0 0 0 .5rem var(--tone), inset 0 0 0 .62rem color-mix(in srgb, var(--v-on) 60%, transparent); transform: rotateY(180deg); }
+.bk-front > img { width: 46%; aspect-ratio: 1; }
+.bk-inside { display: grid; place-items: center; border-radius: .5rem .1rem .1rem .5rem; background: linear-gradient(-90deg, rgb(0 0 0 / .22), transparent 12%), repeating-linear-gradient(to bottom, transparent 0 calc(1.1rem - 1px), var(--rule) calc(1.1rem - 1px) 1.1rem), #fffdf6; box-shadow: -.22rem .22rem 0 #efe9da, -.44rem .44rem 0 #fffdf6, -.9rem .9rem 0 .1rem color-mix(in srgb, var(--tone) 80%, black); }
+/* Stuck in like stamps. */
+.bk-inside .tr-choices { flex-wrap: wrap; gap: calc(var(--c) * .035); padding: calc(var(--c) * .04); }
+.bk-inside .tr-choice { width: calc(var(--c) * .215); border: .22rem solid #fff; border-radius: .1rem; rotate: calc(var(--off) * 3deg); box-shadow: 0 .2rem .5rem -.1rem rgb(0 0 0 / .4); }
+.is-ready .bk-inside .tr-choice[aria-pressed='true'] { box-shadow: 0 0 0 .2rem var(--tone); rotate: 0deg; scale: 1.08; }
+
+/* Names are gone over with a highlighter. */
+.sf-theme-books .bk-marker { inset: 38% 0 12%; height: auto; border-radius: .3rem 1rem .5rem 1.2rem; background: color-mix(in srgb, var(--tone) 42%, transparent); }
+.sf-theme-books .tr-main { background: none; }
+
+/* Photos are taped to the page, slightly askew. */
+.sf-theme-books :is(.tr-card, .tr-feature) .tr-frame { padding: .45rem .45rem 1.5rem; background: #fff; border-radius: .2rem; box-shadow: 0 .8rem 1.4rem -.8rem rgb(0 0 0 / .45), 0 0 0 1px rgb(0 0 0 / .06); rotate: -1.6deg; transition: rotate .5s cubic-bezier(.2, 1.7, .4, 1); }
+.sf-theme-books :is(.tr-card, .tr-feature):nth-child(even) .tr-frame { rotate: 1.8deg; }
+@media (hover: hover) { .sf-theme-books .tr-item:hover .tr-frame { rotate: 0deg !important; } }
+.sf-theme-books :is(.tr-card, .tr-feature) .tr-frame::before { content: ''; position: absolute; z-index: 4; top: -.7rem; left: 50%; width: 5rem; height: 1.45rem; margin-left: -2.5rem; rotate: -3deg; background: color-mix(in srgb, var(--tone) 45%, rgb(255 255 255 / .75)); opacity: .86; clip-path: polygon(0 0, 3% 20%, 0 40%, 3% 60%, 0 80%, 3% 100%, 97% 100%, 100% 80%, 97% 60%, 100% 40%, 97% 20%, 100% 0); }
+.sf-theme-books .tr-add { bottom: .1rem; }
+.sf-theme-books .tr-bought { top: 30%; height: 40%; mix-blend-mode: multiply; opacity: .7; }

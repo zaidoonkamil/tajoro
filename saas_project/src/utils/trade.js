@@ -1,12 +1,12 @@
 /**
- * The pure decisions behind the "beauty" storefront (components/public/themes/
- * BeautyTheme.jsx). Kept apart from the components so `npm test` covers them.
+ * The pure decisions behind the trade designs (components/public/themes/trade).
+ * Kept apart from the components so `npm test` covers them.
  */
 const HEX = /^#[0-9a-f]{6}$/i
 
 /**
- * The shades a product comes in, from the colours the merchant gave its
- * options: at most `max` of them, and how many more there are.
+ * The colours a product comes in, from those the merchant gave its options: at
+ * most `max` of them, and how many more there are.
  */
 export function shadesOf(item, max = 5) {
   const all = (item?.attributes ?? [])
@@ -26,6 +26,13 @@ export function featureCount(count, searching = false) {
   return count % 2 ? 1 : 2
 }
 
-/** The objects standing beside the category headings, in turn. */
-export const BEAUTY_PROPS = ['lipstick', 'polish', 'brush', 'mascara', 'dropper']
-export const propFor = (index) => BEAUTY_PROPS[index % BEAUTY_PROPS.length]
+/**
+ * How a category is laid out. A design names its layouts in turn: 'sides' (the
+ * full-width products above, then a grid) or 'rail' (one row to swipe). A rail
+ * needs enough to swipe through and not so many that the end is never seen.
+ */
+export function tradeLayout(layouts, index, count, searching = false) {
+  if (searching) return 'grid'
+  const layout = layouts[index % layouts.length]
+  return layout === 'rail' && (count < 3 || count > 12) ? 'sides' : layout
+}

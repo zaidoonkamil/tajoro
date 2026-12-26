@@ -1,0 +1,77 @@
+/* Sports (Sports.jsx): a scoreboard, a track, everything leaning into the run. */
+html .public-storefront.tr-store.sf-theme-sports {
+  --t-display: 'Vazirmatn', 'Cairo', sans-serif;
+  --hero: linear-gradient(180deg, color-mix(in srgb, var(--tone) 30%, #0c0e12), color-mix(in srgb, var(--tone) 12%, #0c0e12) 60%);
+  --hero-ink: #fff; --hero-muted: #a5abb6; --hero-price: #fff; --buy: #fff; --buy-ink: #0c0e12;
+  --buy-shape: 0; --shape-a: 0; --add-shape: 0; --nav-shape: 0;
+  --clip-a: polygon(14% 0, 100% 0, 100% 90%, 86% 100%, 0 100%, 0 10%);
+  --clip-b: polygon(0 0, 86% 0, 100% 10%, 100% 100%, 14% 100%, 0 90%);
+  --step: 0rem; --name-size: .88;
+}
+.sf-theme-sports .tr-topbar { background: color-mix(in srgb, var(--tone) 30%, #0c0e12); }
+.sf-theme-sports :is(.tr-name, .tr-title, .tr-nav-item, .tr-caption-name, .tr-item-name.tr-display) { font-weight: 900; }
+.sf-theme-sports .tr-name { transform: skewX(-7deg); }
+.sf-theme-sports .tr-nav-mark { transform: skewX(-12deg); }
+.sf-theme-sports .tr-buy { clip-path: polygon(.8rem 0, 100% 0, calc(100% - .8rem) 100%, 0 100%); }
+.sf-theme-sports .tr-hero { overflow: clip; }
+
+.sp-track { position: absolute; z-index: 0; left: 50%; bottom: calc(var(--c) * -.95); width: 230vw; max-width: 130rem; height: calc(var(--c) * 1.75); translate: -50% 0; border-radius: 50%; background: radial-gradient(ellipse closest-side, transparent 58%, rgb(255 255 255 / .85) 58.3% 59%, var(--tone) 59.3% 68%, rgb(255 255 255 / .85) 68.3% 69%, var(--tone) 69.3% 78%, rgb(255 255 255 / .85) 78.3% 79%, var(--tone) 79.3% 88%, rgb(255 255 255 / .85) 88.3% 89%, var(--tone) 89.3% 98%, transparent 98.4%); }
+.sp-board { position: relative; z-index: 2; width: calc(var(--c) * 1.14); margin-top: 1.4rem; padding: calc(var(--c) * .035); border-radius: .5rem; background: #0a0b0e; box-shadow: 0 0 0 .2rem #3a3f49, 0 1.8rem 2.4rem -1rem #000; transform: translateY(-140%) rotate(-4deg); transform-origin: 50% -40%; transition: transform 1.2s cubic-bezier(.3, 1.45, .5, 1); }
+.is-ready .sp-board { transform: rotate(calc(var(--lean, 0deg) * .3)); }
+/* The chains it hangs from */
+.sp-board::before, .sp-board::after { content: ''; position: absolute; bottom: 100%; width: .4rem; height: 60vh; background: repeating-linear-gradient(to top, #6d7480 0 .5rem, transparent .5rem .75rem); }
+.sp-board::before { left: 14%; }
+.sp-board::after { right: 14%; }
+.tr-window.sp-screen { width: 100%; aspect-ratio: 1.08; border-radius: .25rem; }
+.sp-screen::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgb(0 0 0 / .14) 0 1px, transparent 1px 4px), linear-gradient(112deg, rgb(255 255 255 / .18), transparent 32%); }
+.sf-theme-sports .tr-reflection { transform: translateX(calc(var(--from) * 100%)); }
+.sf-theme-sports .tr-reflection.is-shown { transform: none; }
+.sp-lamps { position: absolute; z-index: 1; bottom: calc(100% + .1rem); inset-inline: 24%; display: flex; justify-content: space-between; }
+.sp-lamps > i { width: calc(var(--c) * .09); height: calc(var(--c) * .06); border-radius: .2rem .2rem 50% 50%; background: #3a3f49; }
+.is-ready .sp-lamps > i { background: #fff9dd; box-shadow: 0 0 1.4rem .4rem rgb(255 246 200 / .7); transition: background .1s ease 1.1s, box-shadow .1s ease 1.1s; }
+.is-ready .sp-lamps > i:nth-child(2n) { transition-delay: 1.4s; }
+.sp-strip { display: flex; align-items: center; justify-content: space-between; gap: .4rem; padding-top: calc(var(--c) * .035); }
+.sp-score { display: flex; gap: .15rem; padding-inline: .3rem; font-size: calc(var(--c) * .1); font-weight: 900; line-height: 1; color: #ffcf33; font-variant-numeric: tabular-nums; }
+.sp-score > b { display: block; }
+.is-ready .sp-score > b:first-child { animation: sp-flip .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes sp-flip { from { transform: rotateX(90deg) translateY(-60%); } }
+.sp-strip .tr-choices { gap: calc(var(--c) * .02); }
+.sp-strip .tr-choice { width: calc(var(--c) * .13); border-radius: .2rem; }
+.is-ready .sp-strip .tr-choice[aria-pressed='true'] { box-shadow: 0 0 0 .17rem #ffcf33; }
+/* The ball: bounces in when the board drops, and is crossed over at each change. */
+.sp-ball { position: absolute; z-index: 4; bottom: calc(var(--c) * -.21); inset-inline-start: calc(50% - var(--c) * .11); width: calc(var(--c) * .22); overflow: visible; filter: drop-shadow(0 .7rem .4rem rgb(0 0 0 / .45)); translate: -100vw 0; }
+.is-ready > .sp-ball { translate: none; animation: sp-in 1.7s linear .3s backwards; }
+@keyframes sp-in {
+  0% { translate: -90vw -120%; rotate: -900deg; animation-timing-function: ease-in; }
+  35% { translate: -52vw 0; animation-timing-function: ease-out; }
+  55% { translate: -30vw -90%; animation-timing-function: ease-in; }
+  72% { translate: -14vw 0; animation-timing-function: ease-out; }
+  86% { translate: -5vw -26%; animation-timing-function: ease-in; }
+  100% { translate: 0 0; rotate: 0deg; }
+}
+.is-ready[data-turn] > .sp-ball { animation: sp-kick-a .95s cubic-bezier(.3, 0, .5, 1); }
+.is-ready[data-turn='0'] > .sp-ball { animation-name: sp-kick-b; }
+@keyframes sp-kick-a { 45% { translate: 0 calc(var(--c) * -.95); rotate: 320deg; scale: 1.25; } 80% { translate: 0 0; } 90% { translate: 0 -18%; } 100% { rotate: 720deg; } }
+@keyframes sp-kick-b { 45% { translate: 0 calc(var(--c) * -.95); rotate: -320deg; scale: 1.25; } 80% { translate: 0 0; } 90% { translate: 0 -18%; } 100% { rotate: -720deg; } }
+
+/* Names run in along the lanes. */
+.sf-theme-sports .sp-lanes { transform: skewX(-12deg); background: linear-gradient(90deg, transparent, rgb(255 255 255 / .22)), linear-gradient(transparent 32%, rgb(255 255 255 / .5) 32% calc(32% + 2px), transparent calc(32% + 2px) 66%, rgb(255 255 255 / .5) 66% calc(66% + 2px), transparent calc(66% + 2px)), var(--tone); }
+.sf-theme-sports .tr-title > span { transform: skewX(-7deg); text-shadow: 0 0 .5rem var(--tone); }
+.sf-theme-sports .tr-title { white-space: nowrap; }
+
+/* Shirt numbers behind the full-width photos */
+.sf-theme-sports .tr-features { counter-reset: shirt; }
+.sf-theme-sports .tr-feature { counter-increment: shirt; }
+.sf-theme-sports .tr-feature .tr-text::before { content: counter(shirt, decimal-leading-zero); display: block; margin-bottom: -.08em; font: 900 4.4rem/1 'Vazirmatn', sans-serif; color: transparent; -webkit-text-stroke: 2px color-mix(in srgb, var(--tone) 55%, transparent); transform: skewX(-7deg); }
+.sf-theme-sports .tr-discount { transform: skewX(-7deg); }
+.sf-theme-sports .tr-add { clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%); width: 3.4rem; box-shadow: none; bottom: -.9rem; }
+.sf-theme-sports .tr-round .tr-add { bottom: 0; }
+.sf-theme-sports .tr-bought { top: 0; height: 100%; rotate: 0deg; background: repeating-linear-gradient(102deg, var(--tone) 0 1.4rem, #fff 1.4rem 1.6rem); animation-duration: 1s; }
+/* The ball rests on the track, between the board and the caption. */
+@media (max-width: 899px) {
+  .sf-theme-sports .tr-caption { margin-top: 4.6rem; }
+  /* Its near side would run behind the price. */
+  .sp-track { mask-image: linear-gradient(#000 52%, transparent 62%); }
+}
+/* Beside the caption, the track stays under its board. */
+@media (min-width: 900px) { .sp-track { width: calc(var(--c) * 2.9); } }

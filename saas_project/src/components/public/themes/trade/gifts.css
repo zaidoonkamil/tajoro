@@ -1,0 +1,43 @@
+/* Gifts and flowers (Gifts.jsx): wrapping paper, ribbon and petals. */
+html .public-storefront.tr-store.sf-theme-gifts {
+  --t-display: 'Harmattan', 'Cairo', sans-serif;
+  --paper: color-mix(in srgb, var(--tone) 13%, white);
+  --hero: radial-gradient(circle, color-mix(in srgb, var(--tone) 26%, white) 0 .28rem, transparent .32rem) 0 0 / 2.6rem 2.6rem, radial-gradient(circle, color-mix(in srgb, var(--tone) 26%, white) 0 .28rem, transparent .32rem) 1.3rem 1.3rem / 2.6rem 2.6rem, var(--paper);
+  --ribbon: color-mix(in srgb, var(--tone) 24%, white);
+  --shape-a: 1.2rem; --photo: 1; --buy-shape: 9999px 9999px 9999px .4rem; --name-size: 1.15;
+}
+html[data-theme='dark'] .public-storefront.tr-store.sf-theme-gifts { --paper: color-mix(in srgb, var(--tone) 22%, #120d10); --hero: radial-gradient(circle, rgb(255 255 255 / .07) 0 .28rem, transparent .32rem) 0 0 / 2.6rem 2.6rem, var(--paper); }
+.sf-theme-gifts .tr-topbar { background: var(--paper); }
+.sf-theme-gifts :is(.tr-name, .tr-title) { line-height: 1.2; }
+.sf-theme-gifts .tr-caption-name, .sf-theme-gifts .tr-item-name.tr-display { font-size: 1.8rem; line-height: 1.2; }
+.sf-theme-gifts .tr-nav-item { font-size: 1.35rem; }
+
+.gf-petals { position: absolute; z-index: 5; inset: -30% 0 0; pointer-events: none; }
+.gf-petals > i { position: absolute; top: 0; left: calc(4% + var(--n) * 13%); width: 1rem; height: 1.25rem; border-radius: 80% 10% 80% 20%; opacity: 0; background: color-mix(in srgb, var(--tone) calc(40% + mod(var(--n), 3) * 25%), white); }
+.is-ready > .gf-petals > i { animation: gf-fall calc(6s + mod(var(--n), 4) * 1.3s) linear calc(var(--n) * -1.4s + 1s) infinite; }
+@keyframes gf-fall { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 12% { opacity: .9; } 50% { transform: translate(2.6rem, 14rem) rotate(200deg); } 88% { opacity: .9; } 100% { transform: translate(-.8rem, 28rem) rotate(420deg); opacity: 0; } }
+
+.gf-scene { position: relative; z-index: 2; width: var(--c); height: calc(var(--c) * 1.42); }
+.tr-window.gf-card { position: absolute; z-index: 2; top: 0; left: 4%; width: 92%; aspect-ratio: 1; border-radius: 1.4rem; border: calc(var(--c) * .028) solid #fff; box-shadow: 0 1rem 1.6rem -.8rem rgb(0 0 0 / .4); transform: translateY(58%) scale(.5); transition: transform 1.1s cubic-bezier(.25, 1.35, .4, 1) .45s; }
+.is-ready .gf-card { transform: rotate(calc(-2.5deg + var(--lean, 0deg) * .4)); }
+.gf-bouquet > svg { position: absolute; top: 26%; left: 32%; width: 36%; transform-origin: 50% 150%; transform: translateY(80%) scale(.2); transition: transform 1s cubic-bezier(.25, 1.5, .4, 1) calc(.6s + var(--n) * .09s); }
+.is-ready .gf-bouquet > svg { transform: rotate(var(--turn)) translateY(-85%); }
+.gf-box { position: absolute; z-index: 3; bottom: 0; left: -1%; display: grid; place-items: center; width: 102%; height: calc(var(--c) * .46); border-radius: .2rem .2rem .7rem .7rem; background: linear-gradient(90deg, transparent 43%, var(--ribbon) 43% 57%, transparent 57%), linear-gradient(rgb(0 0 0 / .16), transparent 16%), var(--tone); box-shadow: 0 1.4rem 1.6rem -.8rem rgb(0 0 0 / .4); }
+.gf-box .tr-choice { width: calc(var(--c) * .163); border-radius: 1rem 1rem 1rem .2rem; border: .16rem solid #fff; }
+.is-ready .gf-box .tr-choice[aria-pressed='true'] { box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--tone) 50%, black); }
+.gf-lid { position: absolute; z-index: 4; left: -5%; bottom: calc(var(--c) * .4); width: 110%; height: calc(var(--c) * .15); border-radius: .4rem; background: linear-gradient(90deg, transparent 43%, var(--ribbon) 43% 57%, transparent 57%), color-mix(in srgb, var(--tone) 82%, black); transition: transform 1.1s cubic-bezier(.4, -.2, .5, 1), opacity .3s ease .75s; }
+.gf-lid > svg { position: absolute; bottom: 88%; left: 27%; width: 46%; overflow: visible; }
+.is-ready .gf-lid { transform: translate(46%, -330%) rotate(52deg); opacity: 0; }
+
+/* Names lie on a ribbon with a cut end. */
+.sf-theme-gifts .gf-ribbon { background: linear-gradient(transparent 9%, rgb(255 255 255 / .35) 9% calc(9% + 2px), transparent calc(9% + 2px) calc(91% - 2px), rgb(255 255 255 / .35) calc(91% - 2px) 91%, transparent 91%), var(--tone); }
+.sf-theme-gifts .tr-title::after { content: ''; position: absolute; z-index: -2; top: .5rem; inset-inline-end: -1.5rem; width: 2.6rem; height: 100%; background: color-mix(in srgb, var(--tone) 70%, black); clip-path: polygon(0 0, 100% 0, 55% 50%, 100% 100%, 0 100%); }
+[dir='rtl'] .sf-theme-gifts .tr-section:not(.is-flipped) .tr-title::after, [dir='ltr'] .sf-theme-gifts .is-flipped .tr-title::after { scale: -1 1; }
+.sf-theme-gifts .is-flipped .tr-title::after { inset-inline: -1.5rem auto; }
+
+/* Photos are tied with ribbon; the bow sits at the crossing. */
+.sf-theme-gifts :is(.tr-card, .tr-feature) .tr-frame::before { content: ''; position: absolute; z-index: 3; top: 0; bottom: 0; inset-inline-start: 1.1rem; width: .75rem; background: var(--ribbon); box-shadow: 0 0 0 1px rgb(0 0 0 / .05), .15rem 0 .4rem rgb(0 0 0 / .15); }
+.sf-theme-gifts :is(.tr-card, .tr-feature) .tr-frame::after { content: ''; position: absolute; z-index: 3; top: 1rem; inset-inline-start: -.05rem; width: 3.1rem; height: 1.7rem; background: radial-gradient(circle at 50% 50%, #fff 0 .32rem, transparent .34rem), radial-gradient(ellipse 48% 50% at 25% 50%, var(--tone) 96%, transparent), radial-gradient(ellipse 48% 50% at 75% 50%, var(--tone) 96%, transparent); transition: scale .5s cubic-bezier(.2, 1.9, .4, 1), rotate .5s ease; }
+@media (hover: hover) { .sf-theme-gifts .tr-item:hover .tr-frame::after { scale: 1.25; rotate: -8deg; } }
+.sf-theme-gifts :is(.tr-card, .tr-feature) .tr-discount { inset-inline: auto .8rem !important; }
+.sf-theme-gifts .tr-bought { top: 0; left: 0; width: 100%; height: 100%; rotate: 0deg; background: linear-gradient(90deg, transparent 40%, var(--tone) 40% 60%, transparent 60%), linear-gradient(transparent 40%, var(--tone) 40% 60%, transparent 60%); }
