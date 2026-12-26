@@ -34,6 +34,17 @@ const hasOptions = (item) => Boolean(item.variants?.length || item.attributes?.l
 
 /* ── The name, fitted to the width ────────────────────────────────────── */
 
+/** How far a line's ink hangs below its box, in px: the dots of a final ي or ج. */
+function inkBelow(line) {
+  const style = getComputedStyle(line)
+  const pen = document.createElement('canvas').getContext('2d')
+  pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const ink = pen.measureText(line.textContent)
+  const box = parseFloat(style.lineHeight)
+  const baseline = (box + ink.fontBoundingBoxAscent - ink.fontBoundingBoxDescent) / 2
+  return Math.max(0, baseline + ink.actualBoundingBoxDescent - box) || 0
+}
+
 function FittedName({ name }) {
   const ref = useRef(null)
   const lines = useMemo(() => nameLines(name), [name])
@@ -50,6 +61,8 @@ function FittedName({ name }) {
         const natural = line.getBoundingClientRect().width || line.scrollWidth
         line.style.fontSize = `${Math.max(28, Math.min((width / natural) * 100 * 0.985, tallest))}px`
       }
+      // The products stand below the last line's ink, not just its box.
+      box.style.paddingBottom = `${Math.ceil(inkBelow(box.lastElementChild))}px`
     }
     fit()
     const observer = new ResizeObserver(fit)

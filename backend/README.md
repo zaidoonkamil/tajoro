@@ -64,12 +64,14 @@ the password from the user menu.
 `password_resets`. A 15th, `applied_migrations`, is created by the migration scripts to record
 themselves.
 
-### Demo store
+### Demo shops
 
-`npm run db:demo-store -- --phone=9647XXXXXXXXX` adds one complete shop at
-`/r/demo` (five categories, 20 products with photos, discounts, options and
-reviews) and prints its merchant password once. It is safe on a live database:
-it only ever creates or, with `--force`, rebuilds that one merchant.
+`npm run db:demo-store -- --phone=9647XXXXXXXXX` adds four complete shops, at
+`/r/demo` (fashion), `/r/demo-tech`, `/r/demo-beauty` and `/r/demo-home`: 83
+products with photos, discounts, options and reviews. It prints one merchant
+password for them, once. It is safe on a live database: shops that already exist
+are left alone, and `--force` rebuilds only these four. Their contents are in
+`db/demo/stores.js`.
 
 ### Applied at boot
 
