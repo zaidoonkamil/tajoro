@@ -64,6 +64,13 @@ the password from the user menu.
 `password_resets`. A 15th, `applied_migrations`, is created by the migration scripts to record
 themselves.
 
+### Demo store
+
+`npm run db:demo-store -- --phone=9647XXXXXXXXX` adds one complete shop at
+`/r/demo` (five categories, 20 products with photos, discounts, options and
+reviews) and prints its merchant password once. It is safe on a live database:
+it only ever creates or, with `--force`, rebuilds that one merchant.
+
 ### Applied at boot
 
 `src/db/ensureSchema.js` runs a series of steps on every start, each independently, including:

@@ -18,8 +18,8 @@ import { nameLines, saleItems, sectionLayout, stageItems } from '../../../utils/
  * "Vitrine" — the storefront as a shop window, and the default design.
  *
  * The first screen is the store's own colour with its name set as large as the
- * screen allows, and its products standing in front of it on a stage the
- * customer swipes through and can buy from directly. Below, the page goes
+ * screen allows. A shop shutter covers the window while the products load, then
+ * rolls up on them: a stage the customer swipes through and can buy from. Below, the page goes
  * quiet: large photos, plain surfaces, and a layout that changes from one
  * category to the next. Styling lives in index.css under .sf-theme-vitrine.
  */
@@ -88,7 +88,7 @@ function cardTransform(offset, sign) {
   return `translateX(calc(var(--v-card) * ${sign * spread})) translateZ(${-120 * distance}px) rotateY(${sign * turn}deg)`
 }
 
-function Stage({ items, start, onOpen, onQuickAdd }) {
+function Stage({ items, start, open, onOpen, onQuickAdd }) {
   const { t } = useVerticalT()
   const { i18n } = useTranslation()
   const reduceMotion = useReducedMotion()
@@ -105,14 +105,16 @@ function Stage({ items, start, onOpen, onQuickAdd }) {
   const current = items[Math.min(active, last)]
   const { originalPrice, hasDiscount } = itemState(current)
 
-  // The products start as one pile and are dealt out across the stage.
+  // The products start as one pile, dealt out across the stage as the shutter
+  // clears them.
   useEffect(() => {
-    const timer = window.setTimeout(() => setDealt(true), reduceMotion ? 0 : 220)
+    if (!open) return undefined
+    const timer = window.setTimeout(() => setDealt(true), reduceMotion ? 0 : 380)
     return () => window.clearTimeout(timer)
-  }, [reduceMotion])
+  }, [open, reduceMotion])
 
   useEffect(() => {
-    if (reduceMotion || touched || items.length < 3) return undefined
+    if (!open || reduceMotion || touched || items.length < 3) return undefined
     let step = 1
     let count = 0
     const timer = window.setInterval(() => {
@@ -126,7 +128,7 @@ function Stage({ items, start, onOpen, onQuickAdd }) {
       })
     }, ADVANCE_MS)
     return () => window.clearInterval(timer)
-  }, [reduceMotion, touched, items.length, last])
+  }, [open, reduceMotion, touched, items.length, last])
 
   const go = (index) => {
     setTouched(true)
@@ -141,6 +143,12 @@ function Stage({ items, start, onOpen, onQuickAdd }) {
     dragged.current = false
   }
   const onPointerMove = (event) => {
+    if (event.pointerType === 'mouse') {
+      // The front photo leans a little towards the cursor.
+      const box = event.currentTarget.getBoundingClientRect()
+      event.currentTarget.style.setProperty('--px', ((event.clientX - box.left) / box.width - 0.5).toFixed(3))
+      event.currentTarget.style.setProperty('--py', ((event.clientY - box.top) / box.height - 0.5).toFixed(3))
+    }
     if (!pointer.current) return
     const dx = event.clientX - pointer.current.x
     if (!dragged.current) {
@@ -176,6 +184,7 @@ function Stage({ items, start, onOpen, onQuickAdd }) {
         role="group"
         aria-roledescription="carousel"
         aria-label={t('public.vitrine.stage')}
+        data-solo={items.length === 1 || undefined}
         className={`v-stage ${drag != null ? 'is-dragging' : ''}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -273,6 +282,43 @@ function StagePlaceholder() {
   )
 }
 
+/** Resolves once a photo can be painted, or after `limit` ms on a slow line. */
+function whenPainted(src, limit = 1600) {
+  if (!src) return Promise.resolve()
+  const image = new Image()
+  image.src = src
+  return Promise.race([
+    image.decode().catch(() => {}),
+    new Promise((resolve) => {
+      window.setTimeout(resolve, limit)
+    }),
+  ])
+}
+
+/**
+ * 'closed' while the products load, 'opening' as the shutter rolls up, 'open'
+ * after. Opens once per visit: coming back from search doesn't replay it.
+ */
+function useShutter(leadItem, reduceMotion) {
+  const [state, setState] = useState(reduceMotion ? 'open' : 'closed')
+  const ready = Boolean(leadItem)
+  const cover = leadItem ? itemState(leadItem).cover : null
+  useEffect(() => {
+    if (state !== 'closed' || !ready) return undefined
+    let gone = false
+    whenPainted(cover).then(() => !gone && setState('opening'))
+    return () => {
+      gone = true
+    }
+  }, [state, ready, cover])
+  useEffect(() => {
+    if (state !== 'opening') return undefined
+    const timer = window.setTimeout(() => setState('open'), 1300)
+    return () => window.clearTimeout(timer)
+  }, [state])
+  return state
+}
+
 export function VitrineHeader({
   profile,
   businessName,
@@ -293,6 +339,7 @@ export function VitrineHeader({
   // Scrolling away, the name lags so the products pass in front of it.
   const drift = useTransform(scrollY, [0, 700], [0, reduceMotion ? 0 : 150])
   const { items, start } = useMemo(() => stageItems(categories), [categories])
+  const shutter = useShutter(items[start], reduceMotion)
   const links = contactLinks(profile)
   const hasSocial = Object.values(profile.socialLinks || {}).some(Boolean)
   const rated = reviewsEnabled && reviewCount > 0
@@ -316,10 +363,26 @@ export function VitrineHeader({
             <FittedName name={businessName} />
           </motion.div>
         )}
-        {searchOpen ? null : items.length ? (
-          <Stage key={items.map((item) => item.id).join()} items={items} start={start} onOpen={onOpen} onQuickAdd={onQuickAdd} />
-        ) : (
-          menuLoading && <StagePlaceholder />
+        {!searchOpen && (items.length > 0 || menuLoading) && (
+          <div className="v-stage-area">
+            {items.length ? (
+              <Stage
+                key={items.map((item) => item.id).join()}
+                items={items}
+                start={start}
+                open={shutter !== 'closed'}
+                onOpen={onOpen}
+                onQuickAdd={onQuickAdd}
+              />
+            ) : (
+              <StagePlaceholder />
+            )}
+            {shutter !== 'open' && (
+              <div aria-hidden="true" className={`v-shutter ${shutter === 'opening' ? 'is-opening' : ''}`}>
+                <span />
+              </div>
+            )}
+          </div>
         )}
       </div>
 

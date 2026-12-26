@@ -2260,6 +2260,41 @@ html[data-theme] .public-storefront .v-tools > div > button { color: var(--v-on)
 .v-name > span:nth-child(2) { animation-delay: .08s; }
 @keyframes v-name-in { from { transform: translateY(28%); opacity: 0; } }
 
+/* Shutter: the slatted roller door over the window while the products load. */
+.v-stage-area { position: relative; }
+.v-shutter { position: absolute; z-index: 57; inset: .4rem 0 -1.75rem; overflow: hidden; pointer-events: none; }
+.v-shutter > span {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, color-mix(in srgb, var(--merchant-primary) 45%, black) 0 .9rem, transparent .9rem),
+    repeating-linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--merchant-primary) 58%, black) 0 2px,
+      color-mix(in srgb, var(--merchant-primary) 94%, white) 2px 4px,
+      color-mix(in srgb, var(--merchant-primary) 90%, black) 4px,
+      color-mix(in srgb, var(--merchant-primary) 74%, black) 24px
+    );
+}
+/* The handle, low in the middle, where a hand would lift it. */
+.v-shutter > span::after {
+  content: '';
+  position: absolute;
+  bottom: 1.9rem;
+  left: calc(50% - 2.25rem);
+  width: 4.5rem;
+  height: .55rem;
+  border-radius: 9999px;
+  background: var(--v-on);
+}
+.v-shutter.is-opening > span { animation: v-shutter-up 1.15s cubic-bezier(.65, 0, .2, 1) forwards; }
+/* A tug down before it goes. */
+@keyframes v-shutter-up {
+  0% { transform: none; }
+  14% { transform: translateY(.6rem); }
+  100% { transform: translateY(-102%); }
+}
+
 /* Stage */
 .v-stage {
   --v-card: min(58vw, 20rem, 32svh);
@@ -2270,6 +2305,8 @@ html[data-theme] .public-storefront .v-tools > div > button { color: var(--v-on)
   perspective: 1100px;
   touch-action: pan-y;
   cursor: grab;
+  --px: 0;
+  --py: 0;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -2291,6 +2328,25 @@ html[data-theme] .public-storefront .v-tools > div > button { color: var(--v-on)
 .v-stage.is-dragging .v-stage-card { transition: none; }
 .v-stage-card:focus-visible { outline: 3px solid var(--v-on); outline-offset: 4px; }
 .v-stage-card img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+/* Light runs across the glass of whichever product steps to the front. */
+.v-stage-card.is-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .5) 50%, transparent 62%);
+  transform: translateX(-110%);
+  animation: v-glint 1s ease-out .45s;
+  pointer-events: none;
+}
+@keyframes v-glint { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .v-stage-card img { transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
+  .v-stage:hover .v-stage-card.is-active img { transform: scale(1.09) translate(calc(var(--px) * -5%), calc(var(--py) * -5%)); }
+}
+/* A shop with a single product shows it larger, and it isn't quite still. */
+.v-stage[data-solo] { --v-card: min(72vw, 26rem, 38svh); cursor: pointer; }
+.v-stage[data-solo] .v-stage-card { animation: v-float 5s ease-in-out infinite; }
+@keyframes v-float { 50% { translate: 0 -.5rem; } }
 .v-stage-shade { position: absolute; inset: 0; background: #000; transition: opacity .5s ease; pointer-events: none; }
 .v-stage.is-waiting .v-stage-card { background: color-mix(in srgb, var(--v-on) 16%, var(--merchant-primary)); box-shadow: none; }
 .v-letter {
@@ -2381,6 +2437,11 @@ a.v-link:hover { color: var(--t-ink); text-decoration: underline; text-underline
 
 .v-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem .8rem; }
 .v-grid.has-lead > .is-lead { grid-column: 1 / -1; }
+@media (max-width: 767px) {
+  /* An odd one out leads at full width rather than leaving a hole beside it. */
+  .v-grid[data-few='1'] > .v-card, .v-grid[data-few='3'] > .v-card:first-child { grid-column: 1 / -1; }
+  .v-grid[data-few='1'] .v-photo, .v-grid[data-few='3'] > .v-card:first-child .v-photo { aspect-ratio: 1 / 1; }
+}
 @media (min-width: 768px) {
   .v-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.5rem 1.25rem; }
   .v-grid[data-few='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2485,6 +2546,13 @@ a.v-link:hover { color: var(--t-ink); text-decoration: underline; text-underline
       animation-range: entry 0% entry 70%;
     }
     @keyframes v-settle { from { transform: translateY(4rem) scale(.93); } }
+    /* Headings gain weight as they arrive (Beiruti is a variable font). */
+    .v-title {
+      animation: v-thicken linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+    @keyframes v-thicken { from { font-weight: 700; transform: translateY(1.5rem); } }
   }
 }
 
@@ -2495,6 +2563,6 @@ a.v-link:hover { color: var(--t-ink); text-decoration: underline; text-underline
 .public-storefront.sf-theme-vitrine .storefront-nav nav > .accent-surface { color: var(--v-on) !important; border: 0; background: var(--merchant-primary); box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .v-name > span { animation: none; }
+  .v-name > span, .v-stage[data-solo] .v-stage-card, .v-stage-card.is-active::after { animation: none; }
   .v-stage-card, .v-photo > img { transition: none; }
 }

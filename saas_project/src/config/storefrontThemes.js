@@ -56,7 +56,7 @@ export const KIT_LAYOUTS = {
  */
 export const THEME_FONT_URLS = {
   // Covers every Kurdish letter as well as Arabic, which most display faces don't.
-  vitrine: 'https://fonts.googleapis.com/css2?family=Beiruti:wght@700;800;900&display=swap',
+  vitrine: 'https://fonts.googleapis.com/css2?family=Beiruti:wght@700..900&display=swap',
   royal: 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap',
   cafe: 'https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&display=swap',
   magazine: 'https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;700&display=swap',
