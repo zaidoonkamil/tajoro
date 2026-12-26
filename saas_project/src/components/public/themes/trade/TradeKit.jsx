@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { motion, useReducedMotion } from 'framer-motion'
 import Icon from '../../../ui/Icon'
@@ -34,6 +34,7 @@ import './trade.css'
  *   art      its drawings: { name: { box, wide, draw } }; see .tr-move in trade.css
  *   stands   the two drawings either side of the object
  *   props    the drawings beside the category names, in turn
+ *   runner   the small drawing that goes down the page's edge with the scroll
  *   layouts  how categories are laid out, in turn: 'sides' | 'rail'
  *   Bought   optional: drawn over a photo when it is added to the cart
  */
@@ -68,10 +69,14 @@ function Shades({ item }) {
 }
 
 /** One of a design's drawings, working as it crosses the screen. */
+function Drawing({ art }) {
+  return <svg viewBox={art.box}>{art.draw}</svg>
+}
+
 function Prop({ art, className = '' }) {
   return (
-    <span aria-hidden="true" data-tr-prop className={`tr-prop ${art.wide ? 'is-wide' : ''} ${className}`}>
-      <svg viewBox={art.box}>{art.draw}</svg>
+    <span aria-hidden="true" data-tr-prop="" className={`tr-prop ${art.wide ? 'is-wide' : ''} ${className}`}>
+      <Drawing art={art} />
     </span>
   )
 }
@@ -235,7 +240,7 @@ function TradeHeader({
         <StorefrontTools searchOpen={searchOpen} onToggleSearch={onToggleSearch} />
       </div>
 
-      <div className={`tr-hero ${showing ? '' : 'is-bare'}`}>
+      <div data-tr-prop="away" className={`tr-hero ${showing ? '' : 'is-bare'}`}>
         <h1 dir="auto" className={`tr-name tr-display ${businessName.length > 12 ? 'is-long' : ''}`}>
           {businessName}
         </h1>
@@ -342,7 +347,7 @@ function TradeCategoryNav({ categories, activeId, onSelect }) {
 
 /* ── Products ─────────────────────────────────────────────────────────── */
 
-function Product({ item, look, Bought, onOpen, onQuickAdd }) {
+function Product({ item, look, Bought, charm, scrubbed, onOpen, onQuickAdd }) {
   const { t } = useVerticalT()
   const [added, setAdded] = useState(false)
   const { blocked, status, originalPrice, hasDiscount, discountPct } = itemState(item)
@@ -361,7 +366,7 @@ function Product({ item, look, Bought, onOpen, onQuickAdd }) {
   }
 
   return (
-    <div data-shop-card="" className={`tr-item tr-${look} ${blocked ? 'is-blocked' : ''}`}>
+    <div data-shop-card="" data-tr-prop={scrubbed ? 'item' : undefined} className={`tr-item tr-${look} ${blocked ? 'is-blocked' : ''}`}>
       <button type="button" onClick={() => onOpen(item)} aria-label={item.name} className="tr-open" />
       <div className="tr-frame">
         <div data-shop-photo className="tr-photo">
@@ -374,8 +379,19 @@ function Product({ item, look, Bought, onOpen, onQuickAdd }) {
           {status && (
             <span className="tr-state">{status === 'unavailable' ? t('public.unavailable') : t('public.outOfStock')}</span>
           )}
+          {look !== 'round' && (
+            <span aria-hidden="true" className="tr-veil">
+              <i />
+              <i />
+            </span>
+          )}
           {added && (Bought ? <Bought /> : <i aria-hidden="true" className="tr-bought" />)}
         </div>
+        {charm && (
+          <span aria-hidden="true" className="tr-charm">
+            <Drawing art={charm} />
+          </span>
+        )}
         {!blocked && !feature && (
           <button
             type="button"
@@ -408,21 +424,61 @@ function Product({ item, look, Bought, onOpen, onQuickAdd }) {
   )
 }
 
+const PARADE_LENGTH = 14
+
+/** Between categories: their names and the trade's things go by as you scroll. */
+function Parade({ names, art, props, back }) {
+  return (
+    <div aria-hidden="true" className={`tr-parade tr-display ${back ? 'is-back' : ''}`}>
+      <div data-tr-prop="band" className="tr-parade-row">
+        {Array.from({ length: PARADE_LENGTH }, (_, at) => (
+          <Fragment key={at}>
+            <b className={at % 2 ? 'is-solid' : ''}>{names[at % names.length]}</b>
+            <span className={`tr-prop ${art[props[at % props.length]].wide ? 'is-wide' : ''}`}>
+              <Drawing art={art[props[at % props.length]]} />
+            </span>
+          </Fragment>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function TradeMenu({ design, categories, onOpen, onQuickAdd, searching }) {
   const { t } = useVerticalT()
   const ref = useRef(null)
   useTradeMotion(ref)
-  const { Mark, Bought, art, props, layouts } = design
+  const { Mark, Bought, art, props, layouts, runner } = design
   const sale = useMemo(() => (searching ? [] : saleItems(categories)), [categories, searching])
-  const product = (look) => (item) => (
-    <Product key={item.id} item={item} look={look} Bought={Bought} onOpen={onOpen} onQuickAdd={onQuickAdd} />
+  const names = searching ? [] : categories.filter((category) => category.items.length).map((category) => category.name)
+  // A row to swipe comes in as one; anywhere else each product has its own turn.
+  const product = (look, { inRow = false, from = 0 } = {}) => (item, at) => (
+    <Product
+      key={item.id}
+      item={item}
+      look={look}
+      Bought={Bought}
+      charm={look === 'feature' ? art[props[(from + at + 1) % props.length]] : null}
+      scrubbed={!inRow && !searching}
+      onOpen={onOpen}
+      onQuickAdd={onQuickAdd}
+    />
   )
   return (
     <div ref={ref} className="tr-menu">
+      {!searching && (
+        <span aria-hidden="true" data-tr-prop="page" className="tr-thread">
+          <i />
+          <span className="tr-runner">
+            <Drawing art={runner} />
+          </span>
+        </span>
+      )}
       {sale.length >= 2 && (
-        <section className="tr-sale">
+        <section data-tr-prop="row" className="tr-sale">
+          <i aria-hidden="true" className="tr-cloth" />
           <h3 data-shop-title className="tr-title tr-display">{t('public.vitrine.sale')}</h3>
-          <div className="v-rail tr-rail scrollbar-hide">{sale.slice(0, 10).map(product('round'))}</div>
+          <div className="v-rail tr-rail scrollbar-hide">{sale.slice(0, 10).map(product('round', { inRow: true }))}</div>
         </section>
       )}
       {categories.map((category, index) => {
@@ -432,9 +488,11 @@ function TradeMenu({ design, categories, onOpen, onQuickAdd, searching }) {
         const features = layout === 'sides' ? featureCount(category.items.length) : 0
         const rest = category.items.slice(features)
         return (
-          <section key={category.id} id={`category-${category.id}`} className={`tr-section ${index % 2 ? 'is-flipped' : ''}`}>
+          <Fragment key={category.id}>
+            {index % 2 === 1 && names.length > 1 && <Parade names={names} art={art} props={props} back={index % 4 === 3} />}
+            <section id={`category-${category.id}`} className={`tr-section ${index % 2 ? 'is-flipped' : ''}`}>
             <div className="tr-head">
-              <h3 className="tr-title tr-display">
+              <h3 data-tr-title="" className="tr-title tr-display">
                 <Mark />
                 <span>
                   {category.name.split(/\s+/).map((word, at) => (
@@ -445,19 +503,22 @@ function TradeMenu({ design, categories, onOpen, onQuickAdd, searching }) {
               {!searching && <Prop art={art[props[index % props.length]]} />}
             </div>
             {layout === 'rail' ? (
-              <div className="v-rail tr-rail tr-hang scrollbar-hide">{rest.map(product('card'))}</div>
+              <div data-tr-prop={searching ? undefined : 'row'} className="v-rail tr-rail tr-hang scrollbar-hide">
+                {rest.map(product('card', { inRow: true }))}
+              </div>
             ) : (
               // On a wide screen a pair left over stands beside the features.
               <div className={features > 0 && rest.length === 2 ? 'tr-body is-split' : 'tr-body'}>
                 {features > 0 && (
                   <div className="tr-features" data-count={features}>
-                    {category.items.slice(0, features).map(product('feature'))}
+                    {category.items.slice(0, features).map(product('feature', { from: index }))}
                   </div>
                 )}
                 {rest.length > 0 && <div className="tr-grid">{rest.map(product('card'))}</div>}
               </div>
             )}
-          </section>
+            </section>
+          </Fragment>
         )
       })}
     </div>

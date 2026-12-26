@@ -125,5 +125,6 @@ export default makeTrade({
   art,
   stands: ['lipstick', 'polish'],
   props: ['lipstick', 'polish', 'brush', 'mascara', 'dropper'],
+  runner: art.lipstick,
   layouts: ['sides'],
 })

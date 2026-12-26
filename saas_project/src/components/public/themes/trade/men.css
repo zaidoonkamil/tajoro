@@ -43,3 +43,17 @@ html .public-storefront.tr-store.sf-theme-men {
 }
 /* Clear of the zip's pull, which hangs below the stage. */
 @media (max-width: 899px) { .sf-theme-men .tr-caption { margin-top: 2.7rem; } }
+
+/* Scrolling (see the end of trade.css) */
+.tr-hero[data-away] .is-ready > .mn-front.is-left { clip-path: polygon(0 0, calc(1% + var(--q) * 99%) 0, calc(26% + var(--q) * 74%) 62%, 100% 100%, 0 100%); }
+.tr-hero[data-away] .is-ready > .mn-front.is-right { clip-path: polygon(100% 0, calc(99% - var(--q) * 99%) 0, calc(74% - var(--q) * 74%) 62%, 0 100%, 100% 100%); }
+.tr-hero[data-away] .is-ready > .mn-teeth { clip-path: inset(calc((1 - var(--q)) * 100%) 0 0 0); }
+.tr-hero[data-away] .is-ready > .mn-pull { top: calc((100% - 1.2rem) * (1 - var(--q))); animation: none; }
+/* Photos unzip, top first. */
+.sf-theme-men .tr-veil > i { --top: calc(var(--v) * 125%); --low: calc(max(0, var(--v) * 1.7 - .7) * 80%); background: linear-gradient(90deg, transparent calc(50% - .3rem), rgb(0 0 0 / .35) 50%, transparent calc(50% + .3rem)), repeating-linear-gradient(135deg, rgb(255 255 255 / .07) 0 1px, transparent 1px 6px), color-mix(in srgb, var(--tone) 72%, #15161a); clip-path: polygon(-1% 0, calc(50.3% - var(--top)) 0, calc(50.3% - var(--low)) 100%, -1% 100%); }
+.sf-theme-men .tr-veil > i + i { clip-path: polygon(101% 0, calc(49.7% + var(--top)) 0, calc(49.7% + var(--low)) 100%, 101% 100%); }
+.sf-theme-men .tr-veil::before { content: ''; position: absolute; z-index: 2; top: 0; bottom: 0; left: calc(50% - .3rem); width: .6rem; background: repeating-linear-gradient(to bottom, #e3c08a 0 .16rem, #70501f .16rem .32rem); clip-path: inset(calc(var(--v) * 130%) 0 0 0); }
+/* The page itself is zipped down its edge. */
+.sf-theme-men .tr-thread { --thread: repeating-linear-gradient(to bottom, #d3ab6c 0 .18rem, #70501f .18rem .36rem); --runner: .95rem; }
+.sf-theme-men .tr-thread > i { width: .5rem; left: .17rem; border-radius: 0; }
+.sf-theme-men .tr-runner { translate: -50% -10%; transform-origin: 50% 10%; }

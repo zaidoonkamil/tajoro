@@ -69,5 +69,16 @@ export default makeTrade({
   art,
   stands: ['necklace', 'earring'],
   props: ['ring', 'necklace', 'earring'],
+  runner: {
+    box: '0 0 90 90',
+    draw: (
+      <>
+        <path d="M24 10h42l20 24-41 50L4 34Z" fill="#c89a5c" />
+        <path d="M27 16h36l15 18-33 41L12 34Z" className="c-tone" />
+        <path d="M12 34h66L63 16H27Z" className="c-pale" />
+        <path d="M30 34h30L45 75Z" className="c-light" />
+      </>
+    ),
+  },
   layouts: ['sides'],
 })

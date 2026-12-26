@@ -86,5 +86,6 @@ export default makeTrade({
   art,
   stands: ['pencil', 'ruler'],
   props: ['stack', 'pencil', 'scissors', 'ruler'],
+  runner: art.pencil,
   layouts: ['sides', 'rail'],
 })

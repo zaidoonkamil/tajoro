@@ -63,5 +63,15 @@ export default makeTrade({
   art,
   stands: ['bag', 'heel'],
   props: ['dress', 'bag', 'heel'],
+  runner: {
+    box: '0 0 40 120',
+    draw: (
+      <>
+        <path d="M20 116 11 34q-1-30 9-30t9 30Z" fill="#c9ccd4" />
+        <path d="M20 116 20 4q9 0 9 30Z" fill="#979ba6" />
+        <path d="M20 14v20" stroke="var(--t-bg)" strokeWidth="6" strokeLinecap="round" />
+      </>
+    ),
+  },
   layouts: ['rail', 'sides'],
 })

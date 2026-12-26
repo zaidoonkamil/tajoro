@@ -54,3 +54,12 @@ html .public-storefront.tr-store.sf-theme-perfume {
 .sf-theme-perfume .tr-bought { top: -10%; left: -10%; height: 120%; rotate: 0deg; background: radial-gradient(circle, #fff, rgb(255 255 255 / .7) 45%, transparent 72%); animation: pf-puff 1.3s ease-out both; }
 @keyframes pf-puff { from { scale: .1; opacity: 1; } to { scale: 1.6; opacity: 0; } }
 .sf-theme-perfume .tr-sale { --sale: color-mix(in srgb, var(--tone) 50%, #150e0c); color: #fff6ea; }
+
+/* Scrolling (see the end of trade.css) */
+.tr-hero[data-away] .pf-cap { translate: calc((1 - var(--q)) * 70%) calc((1 - var(--q)) * -160%); rotate: calc((1 - var(--q)) * 48deg); opacity: calc(var(--q) * 5); }
+.tr-hero[data-away] .pf-glass::after { transform: translateY(calc(var(--q) * 100%)); }
+/* Mist hangs before the photo and thins out. */
+.sf-theme-perfume .tr-veil { opacity: 1; }
+.sf-theme-perfume .tr-veil > i { inset: -30%; background: radial-gradient(circle at 42% 45%, #fff 30%, rgb(255 255 255 / .85) 48%, transparent 72%); transform: translate(calc(var(--v) * -46%), calc(var(--v) * -18%)) scale(calc(1.15 + var(--v) * .7)); opacity: calc((1 - var(--v)) * 1.5); }
+.sf-theme-perfume .tr-veil > i + i { background: radial-gradient(circle at 58% 55%, color-mix(in srgb, var(--tone) 34%, white) 34%, color-mix(in srgb, var(--tone) 24%, rgb(255 255 255 / .8)) 52%, transparent 74%); transform: translate(calc(var(--v) * 46%), calc(var(--v) * 16%)) scale(calc(1.15 + var(--v) * .7)); }
+.sf-theme-perfume .tr-thread { --thread: linear-gradient(color-mix(in srgb, var(--tone) 25%, transparent), var(--tone)); --runner: 1.15rem; }

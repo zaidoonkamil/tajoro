@@ -50,3 +50,13 @@ html[data-theme='dark'] .public-storefront.tr-store.sf-theme-women { --hero: lin
 }
 /* On a phone the curtains hang below the stage; the caption starts under them. */
 @media (max-width: 899px) { .sf-theme-women .tr-caption { margin-top: calc(min(66vw, 25rem, 34svh) * .16 + 1rem); } }
+
+/* Scrolling (see the end of trade.css) */
+.tr-hero[data-away] .is-ready > .wm-curtain.is-left { transform: scaleX(calc(.15 + var(--q) * .85)) skewY(calc((1 - var(--q)) * 2deg)); }
+.tr-hero[data-away] .is-ready > .wm-curtain.is-right { transform: scaleX(calc(.15 + var(--q) * .85)) skewY(calc((1 - var(--q)) * -2deg)); }
+/* Each photo has its own little pair of curtains. */
+.sf-theme-women .tr-veil > i { inset: 0 49.5% 0 0; transform-origin: 0 0; transform: scaleX(calc(1 - var(--v))) skewY(calc(var(--v) * 5deg)); background: linear-gradient(to top, rgb(0 0 0 / .25), transparent 25%), repeating-linear-gradient(90deg, color-mix(in srgb, var(--tone) 72%, black) 0, var(--tone) .55rem, color-mix(in srgb, var(--tone) 78%, white) .75rem, color-mix(in srgb, var(--tone) 72%, black) 1.3rem); }
+.sf-theme-women .tr-veil > i + i { inset: 0 0 0 49.5%; transform-origin: 100% 0; transform: scaleX(calc(1 - var(--v))) skewY(calc(var(--v) * -5deg)); }
+/* A needle sews down the page. */
+.sf-theme-women .tr-thread { --thread: repeating-linear-gradient(to bottom, var(--tone) 0 .7rem, transparent .7rem 1.1rem); --runner: .8rem; }
+.sf-theme-women .tr-runner { translate: -50% 0; transform-origin: 50% 12%; }

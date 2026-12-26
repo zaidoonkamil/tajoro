@@ -30,3 +30,11 @@ html .public-storefront.tr-store.sf-theme-beauty {
 .bt-base { position: relative; z-index: 1; width: 108%; height: calc(var(--c) * .4); margin: calc(var(--c) * -.045) -4% 0; padding: 0 6% 1%; border-radius: 50%; background: radial-gradient(ellipse at 50% 34%, #4a3e41, #1f181a 72%); box-shadow: inset 0 0 0 .16rem #d9b27c, 0 .55rem 0 #100b0d, 0 1.7rem 1.5rem -.5rem rgb(0 0 0 / .4); }
 .bt-base > .tr-choice { border-radius: 9999px; translate: 0 calc(var(--rise) * -9%); box-shadow: 0 0 0 2px rgb(255 255 255 / .22); }
 .is-ready .bt-base > .tr-choice[aria-pressed='true'] { box-shadow: 0 0 0 2px #1b1517, 0 0 0 4.5px #d9b27c; }
+
+/* Scrolling (see the end of trade.css) */
+.tr-hero[data-away] .bt-compact { translate: 0 calc(var(--q) * -24%); }
+.tr-hero[data-away] .bt-lid { transform: rotateX(calc(var(--q) * -114deg)) rotateY(var(--lean, 0deg)); }
+/* Colour is wiped off the photo in one ragged stroke. */
+.sf-theme-beauty .tr-veil > i { inset: -4% -22% -4% -4%; clip-path: polygon(0 0, 90% 0, 100% 9%, 88% 16%, 97% 27%, 90% 38%, 100% 49%, 86% 58%, 96% 70%, 89% 80%, 99% 90%, 91% 100%, 0 100%); background: linear-gradient(transparent 18%, rgb(255 255 255 / .2) 20% 25%, transparent 28% 60%, rgb(255 255 255 / .14) 62% 66%, transparent 70%), var(--tone); transform: translateX(calc(var(--v) * -112%)) rotate(calc(var(--v) * -5deg)); }
+.sf-theme-beauty .tr-veil > i + i { z-index: -1; background: color-mix(in srgb, var(--tone) 45%, white); transform: translateX(calc(max(0, var(--v) - .18) * -137%)); }
+.sf-theme-beauty .tr-thread { --down: 180deg; --runner: 1rem; }

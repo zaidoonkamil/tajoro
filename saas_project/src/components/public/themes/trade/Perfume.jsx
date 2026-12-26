@@ -79,5 +79,14 @@ export default makeTrade({
   art,
   stands: ['bloom', 'atomiser'],
   props: ['atomiser', 'flacon', 'bloom'],
+  runner: {
+    box: '0 0 60 84',
+    draw: (
+      <>
+        <path d="M30 4C44 28 54 42 54 56a24 24 0 0 1-48 0C6 42 16 28 30 4Z" className="c-tone" />
+        <path d="M17 56q1 10 10 13" className="c-shine" strokeWidth="6" />
+      </>
+    ),
+  },
   layouts: ['sides', 'rail'],
 })

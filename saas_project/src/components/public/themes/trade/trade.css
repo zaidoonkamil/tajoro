@@ -174,7 +174,9 @@ img.tr-crest { border-radius: 22%; object-fit: cover; }
 .tr-item { position: relative; }
 .tr-open { position: absolute; inset: 0; z-index: 1; border-radius: 1.25rem; }
 .tr-open:focus-visible { outline: 3px solid var(--t-ink); outline-offset: 5px; }
-.tr-frame { position: relative; pointer-events: none; }
+/* Above the product's link, or a moving frame would keep its add button under it;
+   taps fall through to the link everywhere else. */
+.tr-frame { position: relative; z-index: 2; pointer-events: none; }
 .tr-photo { position: relative; z-index: 2; overflow: hidden; aspect-ratio: var(--photo, 4 / 5); color: var(--t-muted); background: var(--t-chip); border-radius: var(--shape); clip-path: var(--clip); }
 .tr-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .tr-photo::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t-ink) 9%, transparent); }
@@ -242,7 +244,7 @@ img.tr-crest { border-radius: 22%; object-fit: cover; }
 
 /* ── The sale: round photos on a band of the store's colour ── */
 .tr-sale { position: relative; isolation: isolate; padding-block: 1.6rem 2.2rem; color: var(--v-on); }
-.tr-sale::before { content: ''; position: absolute; z-index: -1; inset: 0 -50vw; background: var(--sale, var(--tone)); }
+.tr-cloth { position: absolute; z-index: -1; inset: 0 -50vw; background: var(--sale, var(--tone)); }
 .tr-sale .tr-title { margin-bottom: 1.1rem; }
 .tr-round .tr-photo { aspect-ratio: 1; border-radius: 9999px; clip-path: none; }
 .tr-round .tr-photo::after { box-shadow: inset 0 0 0 .4rem rgb(255 255 255 / .3); }
@@ -261,4 +263,95 @@ img.tr-crest { border-radius: 22%; object-fit: cover; }
 @media (prefers-reduced-motion: reduce) {
   .tr-stage, .tr-stage *, .tr-stage *::before, .tr-stage *::after, .tr-caption { transition: none !important; animation: none !important; }
   .tr-bought { animation: none; }
+}
+
+/* ── Scrolling ──
+   Everything below follows --p and --q (hooks/useTradeMotion.js): --p, 0 to 1,
+   as a thing comes in; --q, 0 to 1, as it leaves over the top. Without them,
+   or with motion reduced, all of it rests where it ends up. --s points to the
+   side the page starts from. */
+.public-storefront.tr-store { --s: -1; }
+[dir='rtl'] .public-storefront.tr-store { --s: 1; }
+
+@property --p { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --k { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --band { syntax: '<number>'; inherits: false; initial-value: .5; }
+@property --out { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+/* The first screen: its object shuts again and its things step aside as it goes
+   up. Each design says how its own shuts, under [data-away]. */
+.tr-hero[data-away] .tr-stage *, .tr-hero[data-away] .tr-stage > * { transition-duration: .12s; transition-delay: 0s; }
+.tr-hero[data-away] .tr-stage > .is-start { translate: calc(var(--s) * var(--q) * 9rem) calc(var(--q) * 2rem); }
+.tr-hero[data-away] .tr-stage > .is-end { translate: calc(var(--s) * var(--q) * -9rem) calc(var(--q) * 2rem); }
+.tr-hero[data-away] .tr-name { translate: 0 calc(var(--q) * 2.5rem); scale: calc(1 - var(--q) * .18); }
+
+/* Category names: the words are set down one after another. */
+.tr-title b { display: inline-block; margin-inline-end: .24em; }
+.tr-title b:last-child { margin-inline-end: 0; }
+[data-live='shop'] .tr-title[data-tr-title] b { translate: 0 1.1em; rotate: calc(var(--s) * -9deg); opacity: 0; }
+[data-live='shop'] .tr-store .tr-title[data-in] b { translate: none; rotate: none; opacity: 1; transition: translate .8s cubic-bezier(.2, 1.5, .4, 1), rotate .8s cubic-bezier(.2, 1.5, .4, 1), opacity .25s ease; transition-delay: .3s; }
+[data-live='shop'] .tr-store .tr-title[data-in] b:nth-child(2) { transition-delay: .42s; }
+[data-live='shop'] .tr-store .tr-title[data-in] b:nth-child(n + 3) { transition-delay: .54s; }
+
+/* What hangs at a name's end waits for its mark. */
+[data-live='shop'] .tr-title[data-tr-title]::after { opacity: 0; }
+[data-live='shop'] .tr-store .tr-title[data-in]::after { opacity: 1; transition: opacity .25s ease .75s; }
+
+/* The full-width products swing in from their own side, words from the other. */
+.tr-feature { --from: var(--s); }
+.tr-section:not(.is-flipped) .tr-feature:nth-child(even), .is-flipped .tr-feature:nth-child(odd) { --from: calc(var(--s) * -1); }
+html[data-live='shop'] .tr-store .tr-feature[data-shop-card][data-tr-prop] { translate: none; rotate: none; scale: 1; }
+[data-live='shop'] .tr-feature .tr-frame { transform: perspective(60rem) translateX(calc((1 - var(--p, 1)) * var(--from) * 38%)) rotateY(calc((1 - var(--p, 1)) * var(--from) * -46deg)); transform-origin: 50% 100%; }
+/* and every product tips back as it goes out over the top. */
+[data-live='shop'] .tr-item[data-tr-prop] { transform: perspective(60rem) rotateX(calc(var(--out) * 26deg)) scale(calc(1 - var(--out) * .12)); transform-origin: 50% 100%; }
+[data-live='shop'] .tr-feature .tr-text > * { --k: clamp(0, (var(--p, 1) - var(--n, 0) * .1) / .6, 1); translate: calc((1 - var(--k)) * var(--from) * -3.5rem) 0; opacity: var(--k); }
+.tr-feature .tr-text > :nth-child(2) { --n: 1; }
+.tr-feature .tr-text > :nth-child(3) { --n: 2; }
+.tr-feature .tr-text > :nth-child(4) { --n: 3; }
+.tr-feature .tr-text > :nth-child(n + 5) { --n: 4; }
+
+/* One of the trade's things rolls in after the photo and settles at its corner. */
+.tr-charm { position: absolute; z-index: 5; bottom: -1.1rem; inset-inline-end: -.3rem; width: 2.1rem; filter: drop-shadow(0 .35rem .35rem rgb(0 0 0 / .28)); }
+.tr-section:not(.is-flipped) .tr-feature:nth-child(even) .tr-charm, .is-flipped .tr-feature:nth-child(odd) .tr-charm { inset-inline: -.3rem auto; }
+.tr-charm > svg { display: block; width: 100%; max-height: 4.6rem; overflow: visible; }
+[data-live='shop'] .tr-charm { --k: clamp(0, (var(--p, 1) - .35) / .65, 1); translate: calc((1 - var(--k)) * var(--from) * -9rem) calc((1 - var(--k)) * -3rem); rotate: calc(var(--from) * (10deg + (1 - var(--k)) * -300deg)); opacity: calc(var(--k) * 4); }
+@media (min-width: 900px) { .tr-charm { width: 3.4rem; bottom: -1.4rem; } .tr-charm > svg { max-height: 7rem; } }
+
+/* Rows to swipe slide in card by card, the sale's band is cut open. */
+[data-live='shop'] .tr-rail > .tr-item > :is(.tr-frame, .tr-text) { translate: calc((1 - var(--p, 1)) * var(--s) * -1 * (4rem + var(--at, 0) * 5rem)) 0; }
+.tr-rail > :nth-child(2) { --at: 1; }
+.tr-rail > :nth-child(3) { --at: 2; }
+.tr-rail > :nth-child(n + 4) { --at: 3; }
+[data-live='shop'] .tr-cloth { --cut: calc((1 - var(--p, 1)) * 45%); clip-path: polygon(0 var(--cut), 100% 0, 100% calc(100% - var(--cut)), 0 100%); }
+
+/* Every photo waits under a cover from its trade, drawn off by the scroll:
+   --v runs 0 (covered) to 1 (clear). Each design draws its own two parts. */
+.tr-veil { display: none; position: absolute; z-index: 3; inset: 0; pointer-events: none; }
+[data-live='shop'] .tr-veil { display: block; --v: clamp(0, (var(--p, 1) - .2) / .8, 1); opacity: calc((1 - var(--v)) * 14); }
+.tr-veil > i { position: absolute; inset: 0; background: var(--tone); }
+
+/* Between categories their names and things go by, each time the other way. */
+.tr-parade { width: 100vw; margin: -.5rem calc(50% - 50vw); overflow: clip; rotate: -2.2deg; pointer-events: none; user-select: none; }
+.tr-parade.is-back { rotate: 2.2deg; }
+.tr-parade-row { display: flex; align-items: center; gap: 1.6rem; width: max-content; padding-block: .7rem; will-change: transform; transform: translateX(calc(var(--s) * var(--band) * 42%)); }
+.tr-parade.is-back .tr-parade-row { transform: translateX(calc(var(--s) * (1 - var(--band)) * 42%)); }
+.tr-parade b { flex: 0 0 auto; white-space: nowrap; font-size: clamp(2.4rem, 11vw, 5rem); font-weight: inherit; line-height: 1.5; color: var(--t-bg); -webkit-text-stroke: 3px color-mix(in srgb, var(--tone) 60%, var(--t-bg)); paint-order: stroke fill; }
+.tr-parade b.is-solid { color: var(--t-price); -webkit-text-stroke: 0; }
+.tr-parade .tr-prop { flex: 0 0 auto; width: clamp(1.7rem, 7vw, 3rem); rotate: 14deg; }
+.tr-parade .tr-prop:nth-child(4n) { rotate: -16deg; }
+.tr-parade .tr-prop.is-wide { width: clamp(2.6rem, 11vw, 4.6rem); }
+.tr-parade .tr-move { transform: none; }
+
+/* Down the page's edge something of the trade's follows the scroll, on a line
+   it leaves behind it, and turns round when the page goes back up. */
+.tr-thread { position: fixed; z-index: 20; top: 6.5rem; bottom: 6.5rem; left: 0; width: 1.1rem; pointer-events: none; opacity: 0; transition: opacity .3s ease; }
+.tr-thread[data-on] { opacity: 1; }
+.tr-thread > i { position: absolute; top: 0; left: .28rem; width: .28rem; height: 100%; border-radius: 9999px; background: var(--thread, var(--tone)); clip-path: inset(0 -1rem calc(100% - var(--p, 0) * 100%)); }
+.tr-runner { position: absolute; top: calc(var(--p, 0) * 100%); left: .42rem; width: var(--runner, 1.3rem); translate: -50% -50%; rotate: var(--down, 0deg); filter: drop-shadow(0 .2rem .25rem rgb(0 0 0 / .3)); transition: rotate .45s cubic-bezier(.2, 1.5, .4, 1); }
+.tr-thread[data-up] > .tr-runner { rotate: calc(var(--down, 0deg) + 180deg); }
+.tr-runner > svg { display: block; width: 100%; overflow: visible; }
+@media (min-width: 900px) {
+  .tr-thread { left: 1.4rem; }
+  .tr-thread > i { width: .36rem; left: .24rem; }
+  .tr-runner { width: calc(var(--runner, 1.3rem) * 1.6); }
 }

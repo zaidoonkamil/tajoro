@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { motionReduced, throwPaper } from '../utils/confetti'
+import { dropFrame, onNextFrame } from '../utils/frameQueue'
 import { swingStep } from '../utils/liveMath'
 import { leaveFrom } from '../utils/photoFlight'
 
@@ -63,13 +64,13 @@ export function useShopMotion(rootRef) {
     const titles = new Set()
     const rails = new Set()
     const known = new WeakSet()
-    let frame = 0
+    let queued = false
     let lastTime = 0
     let lastScroll = window.scrollY
     let velocity = 0
 
     const tick = (now) => {
-      frame = 0
+      queued = false
       const dt = clamp((now - lastTime) / 1000, 0.001, 0.05)
       lastTime = now
       const scroll = window.scrollY
@@ -78,53 +79,56 @@ export function useShopMotion(rootRef) {
       const height = window.innerHeight
       const middle = window.innerWidth / 2
 
-      // Read every position first, then write, so the browser lays out once.
+      // Read every position first; the writing waits for everyone's (utils/frameQueue.js).
       const cardBoxes = [...cards].map((card) => [card, card.parentElement.getBoundingClientRect()])
       const titleBoxes = [...titles].map((title) => [title, title.parentElement.getBoundingClientRect()])
       const railBoxes = [...rails].flatMap((rail) =>
         [...rail.children].map((card) => [card, card.offsetLeft + card.offsetWidth / 2 - rail.scrollLeft - rail.offsetLeft + rail.getBoundingClientRect().left]),
       )
 
-      for (const [photo, box] of cardBoxes) {
-        const at = clamp((box.top + box.height / 2 - height / 2) / height, -0.75, 0.75)
-        photo.style.translate = `0 ${(at * -11).toFixed(2)}%`
-      }
-      // Turned less on a wide screen, where the end cards sit far from the middle.
-      const railTurn = middle > 500 ? -13 : -24
-      const side = document.documentElement.dir === 'rtl' ? 1 : -1
-      for (const [title, box] of titleBoxes) {
-        const at = clamp((box.top - height * 0.74) / (height * 0.26), 0, 1)
-        title.style.translate = `${(side * at * at * 40).toFixed(2)}vw 0`
-      }
-      for (const [card, centre] of railBoxes) {
-        const at = clamp((centre - middle) / Math.max(middle, 1), -1.3, 1.3)
-        // The photo, not the card: snapping follows a card's transformed box, so
-        // turning the card would move the rail, which would turn the card.
-        const photo = card.querySelector('[data-shop-photo]')
-        photo.style.rotate = `y ${(at * railTurn).toFixed(2)}deg`
-        photo.style.scale = (1 - Math.abs(at) * 0.1).toFixed(3)
-      }
+      return () => {
+        for (const [photo, box] of cardBoxes) {
+          const at = clamp((box.top + box.height / 2 - height / 2) / height, -0.75, 0.75)
+          photo.style.translate = `0 ${(at * -11).toFixed(2)}%`
+        }
+        // Turned less on a wide screen, where the end cards sit far from the middle.
+        const railTurn = middle > 500 ? -13 : -24
+        const side = document.documentElement.dir === 'rtl' ? 1 : -1
+        for (const [title, box] of titleBoxes) {
+          const at = clamp((box.top - height * 0.74) / (height * 0.26), 0, 1)
+          title.style.translate = `${(side * at * at * 40).toFixed(2)}vw 0`
+        }
+        for (const [card, centre] of railBoxes) {
+          const at = clamp((centre - middle) / Math.max(middle, 1), -1.3, 1.3)
+          // The photo, not the card: snapping follows a card's transformed box, so
+          // turning the card would move the rail, which would turn the card.
+          const photo = card.querySelector('[data-shop-photo]')
+          photo.style.rotate = `y ${(at * railTurn).toFixed(2)}deg`
+          photo.style.scale = (1 - Math.abs(at) * 0.1).toFixed(3)
+        }
 
-      let swinging = false
-      const push = clamp(velocity * 1.1, -2600, 2600)
-      for (const [tag, state] of tags) {
-        const next = swingStep(state, push * state.grip, dt, state.stiffness)
-        state.angle = next.angle
-        state.speed = next.speed
-        tag.style.rotate = `${next.angle.toFixed(2)}deg`
-        if (Math.abs(next.angle) > 0.15 || Math.abs(next.speed) > 2) swinging = true
+        let swinging = false
+        const push = clamp(velocity * 1.1, -2600, 2600)
+        for (const [tag, state] of tags) {
+          const next = swingStep(state, push * state.grip, dt, state.stiffness)
+          state.angle = next.angle
+          state.speed = next.speed
+          tag.style.rotate = `${next.angle.toFixed(2)}deg`
+          if (Math.abs(next.angle) > 0.15 || Math.abs(next.speed) > 2) swinging = true
+        }
+        if (swinging || Math.abs(velocity) > 4) wake()
       }
-      if (swinging || Math.abs(velocity) > 4) wake()
     }
     function wake() {
-      if (frame) return
+      if (queued) return
       // After a rest the clock starts again, so the pause isn't counted as speed.
       if (performance.now() - lastTime > 120) {
         lastTime = performance.now() - 16
         lastScroll = window.scrollY - clamp(window.scrollY - lastScroll, -60, 60)
         velocity = 0
       }
-      frame = window.requestAnimationFrame(tick)
+      queued = true
+      onNextFrame(tick)
     }
 
     // Tags, photos, titles and rails are only worked on while on screen.
@@ -230,7 +234,7 @@ export function useShopMotion(rootRef) {
     wake()
     return () => {
       delete html.dataset.live
-      if (frame) window.cancelAnimationFrame(frame)
+      dropFrame(tick)
       near.disconnect()
       arrive.disconnect()
       changes.disconnect()

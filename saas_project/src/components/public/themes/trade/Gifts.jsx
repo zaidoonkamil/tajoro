@@ -108,5 +108,6 @@ export default makeTrade({
   art,
   stands: ['balloon', 'rose'],
   props: ['rose', 'present', 'balloon'],
+  runner: art.present,
   layouts: ['sides', 'rail'],
 })

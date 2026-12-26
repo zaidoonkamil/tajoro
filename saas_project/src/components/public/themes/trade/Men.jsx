@@ -70,5 +70,16 @@ export default makeTrade({
   art,
   stands: ['tie', 'watch'],
   props: ['shirt', 'watch', 'tie'],
+  runner: {
+    box: '0 0 60 120',
+    draw: (
+      <>
+        <path d="M10 4h40l-6 34H16Z" fill="#a87c46" />
+        <path d="M18 32h24l8 66q-2 18-20 18t-20-18Z" fill="#e3c08a" />
+        <circle cx="30" cy="96" r="9" fill="var(--t-bg)" />
+        <path d="M22 44v34" className="c-shine" strokeWidth="4" />
+      </>
+    ),
+  },
   layouts: ['sides', 'sides', 'rail'],
 })

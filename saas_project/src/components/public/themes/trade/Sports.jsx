@@ -98,5 +98,6 @@ export default makeTrade({
   art,
   stands: ['bottle', 'dumbbell'],
   props: ['ball', 'dumbbell', 'shuttle', 'bottle'],
+  runner: art.ball,
   layouts: ['sides', 'rail'],
 })

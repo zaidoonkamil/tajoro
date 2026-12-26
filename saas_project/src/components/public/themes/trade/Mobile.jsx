@@ -80,5 +80,17 @@ export default makeTrade({
   art,
   stands: ['charger', 'buds'],
   props: ['buds', 'watch', 'charger'],
+  runner: {
+    box: '0 0 60 110',
+    draw: (
+      <>
+        <path d="M24 0h12v18H24z" className="c-tone" />
+        <path d="M12 16h36q6 0 6 6v42q0 10-10 10H16Q6 74 6 64V22q0-6 6-6Z" className="c-case" />
+        <path d="M18 74h24v30H18z" fill="#c4c8d2" />
+        <path d="M24 84h5v8h-5zM32 84h5v8h-5z" fill="#6d7480" />
+        <path d="M33 26 20 48h9l-3 16 14-22h-9Z" className="c-tone" />
+      </>
+    ),
+  },
   layouts: ['sides', 'rail'],
 })

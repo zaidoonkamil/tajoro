@@ -94,5 +94,6 @@ export default makeTrade({
   art,
   stands: ['rocket', 'duck'],
   props: ['blocks', 'duck', 'rocket', 'top'],
+  runner: art.rocket,
   layouts: ['sides', 'rail'],
 })

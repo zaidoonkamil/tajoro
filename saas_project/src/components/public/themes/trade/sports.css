@@ -75,3 +75,13 @@ html .public-storefront.tr-store.sf-theme-sports {
 }
 /* Beside the caption, the track stays under its board. */
 @media (min-width: 900px) { .sp-track { width: calc(var(--c) * 2.9); } }
+
+/* Scrolling (see the end of trade.css) */
+.tr-hero[data-away] .sp-board { transform: translateY(calc(var(--q) * -70%)) rotate(calc(var(--q) * -5deg)); }
+.tr-hero[data-away] .sp-ball { translate: calc(var(--s) * var(--q) * -60vw) calc(var(--q) * -3rem); rotate: calc(var(--s) * var(--q) * -900deg); }
+/* Two lanes race off the photo. */
+.sf-theme-sports .tr-veil > i { clip-path: polygon(-20% 0, 100% 0, 78% 51%, -20% 51%); inset: 0 -30%; background: repeating-linear-gradient(to bottom, var(--tone) 0 1.5rem, color-mix(in srgb, var(--tone) 72%, white) 1.5rem 1.62rem); transform: translateX(calc(var(--v) * -110%)); }
+.sf-theme-sports .tr-veil > i + i { clip-path: polygon(22% 50%, 120% 50%, 120% 100%, 0 100%); background: repeating-linear-gradient(to bottom, #14171c 0 1.5rem, color-mix(in srgb, var(--tone) 60%, #14171c) 1.5rem 1.62rem); transform: translateX(calc(var(--v) * 110%)); }
+/* The ball rolls down the touchline. */
+.sf-theme-sports .tr-thread { --thread: linear-gradient(var(--t-line), var(--tone)); --runner: 1.35rem; }
+.sf-theme-sports .tr-thread > .tr-runner { rotate: calc(var(--p, 0) * 2880deg); transition: none; }

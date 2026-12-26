@@ -54,3 +54,13 @@ html .public-storefront.tr-store.sf-theme-jewellery {
 .sf-theme-jewellery .tr-round .tr-add { bottom: -.6rem; }
 .sf-theme-jewellery .tr-sale { --sale: color-mix(in srgb, var(--tone) 50%, #0b0909); color: #fff7e8; }
 .sf-theme-jewellery .tr-bought { --bought: linear-gradient(120deg, #c89a5c, #fbe9c6 45%, #c89a5c); }
+
+/* Scrolling (see the end of trade.css) */
+.tr-hero[data-away] .jw-gem { transform: translateY(calc(var(--q) * 48%)) scale(calc(1 - var(--q) * .66)); }
+.tr-hero[data-away] .jw-lid { transform: perspective(40rem) rotateX(calc(18deg - var(--q) * 92deg)); }
+.tr-hero[data-away] .jw-rays { opacity: calc(1 - var(--q) * 1.6); }
+/* Velvet opens on the photo in the shape of a stone. */
+.sf-theme-jewellery .tr-veil > i { inset: auto; left: 50%; top: 50%; width: calc(var(--v) * 175%); aspect-ratio: 1; background: none; translate: -50% -50%; rotate: calc(45deg + var(--v) * 45deg); box-shadow: 0 0 0 .2rem #e9c48d, 0 0 0 60rem color-mix(in srgb, var(--tone) 62%, #140a0e); }
+.sf-theme-jewellery .tr-veil > i + i { width: 1.6rem; rotate: calc(45deg + var(--v) * 180deg); scale: calc(1 - var(--v) * 1.4); background: linear-gradient(135deg, #fbe9c6, #b07f43); box-shadow: none; }
+.sf-theme-jewellery .tr-thread { --thread: radial-gradient(circle at 50% 50%, transparent .1rem, #c89a5c .12rem .22rem, transparent .25rem) 0 0 / .5rem .44rem repeat-y; --runner: 1.35rem; }
+.sf-theme-jewellery .tr-thread > i { width: .5rem; left: .17rem; border-radius: 0; }
